@@ -1,4 +1,4 @@
-
+import StudentDashboard from "./components/StudentDashboard";
 import { useEffect, useState } from "react";
 import axios from "axios";
 
@@ -134,34 +134,13 @@ function App() {
 
   // Logged-in Dashboard
   if (loggedInUser) {
-    return (
-      <div style={styles.container}>
-        <div style={styles.card}>
-          <h1 style={styles.heading}>AI Study Assistant</h1>
-
-          <h2 style={styles.formHeading}>
-            Welcome, {loggedInUser.name}!
-          </h2>
-
-          <p style={styles.dashboardText}>
-            You are successfully logged in.
-          </p>
-
-          <p style={styles.dashboardText}>
-            <strong>Email:</strong> {loggedInUser.email}
-          </p>
-
-          <p style={styles.dashboardText}>
-            <strong>Role:</strong> {loggedInUser.role}
-          </p>
-
-          <button onClick={handleLogout} style={styles.button}>
-            Logout
-          </button>
-        </div>
-      </div>
-    );
-  }
+  return (
+    <StudentDashboard
+      user={loggedInUser}
+      onLogout={handleLogout}
+    />
+  );
+}
 
   return (
     <div style={styles.container}>
