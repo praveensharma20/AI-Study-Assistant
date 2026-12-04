@@ -1,7 +1,7 @@
-
 import os
 import uuid
 from datetime import datetime, timedelta
+from functools import wraps
 
 from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
@@ -47,8 +47,17 @@ class User(db.Model):
     name = db.Column(db.String(100), nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
-    role = db.Column(db.String(20), default="student")
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    role = db.Column(
+        db.String(20),
+        nullable=False,
+        default="student"
+    )
+
+    created_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow
+    )
 
 
 class StudyMaterial(db.Model):
@@ -126,6 +135,29 @@ class QuizAttempt(db.Model):
     total_questions = db.Column(db.Integer, nullable=False)
     answers = db.Column(db.JSON, nullable=False)
     attempted_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+# -------------------- ROLE-BASED ACCESS CONTROL --------------------
+
+def roles_required(*allowed_roles):
+    def decorator(function):
+        @wraps(function)
+        def wrapper(*args, **kwargs):
+            user_id = get_jwt_identity()
+            user = db.session.get(User, int(user_id))
+
+            if not user:
+                return jsonify({"msg": "User not found"}), 404
+
+            if user.role not in allowed_roles:
+                return jsonify({
+                    "msg": "You do not have permission to access this resource"
+                }), 403
+
+            return function(*args, **kwargs)
+
+        return wrapper
+    return decorator
 
 
 # -------------------- BASIC ROUTES --------------------
@@ -234,10 +266,25 @@ def profile():
     }), 200
 
 
+# -------------------- TEACHER DASHBOARD API --------------------
+
+@app.route("/api/teacher/dashboard", methods=["GET"])
+@jwt_required()
+@roles_required("teacher", "admin")
+def teacher_dashboard():
+    return jsonify({
+        "status": "success",
+        "message": "Welcome to the Teacher Dashboard!"
+    }), 200
+
+
 # -------------------- STUDY MATERIALS --------------------
+
+# Only teachers and admins can upload PDFs.
 
 @app.route("/api/materials", methods=["POST"])
 @jwt_required()
+@roles_required("teacher", "admin")
 def upload_material():
     user_id = int(get_jwt_identity())
 
@@ -296,14 +343,14 @@ def upload_material():
         return jsonify({"msg": "File upload failed"}), 500
 
 
+# Logged-in students and teachers can view all materials.
+
 @app.route("/api/materials", methods=["GET"])
 @jwt_required()
 def get_materials():
-    user_id = int(get_jwt_identity())
-
-    materials = StudyMaterial.query.filter_by(
-        user_id=user_id
-    ).order_by(StudyMaterial.uploaded_at.desc()).all()
+    materials = StudyMaterial.query.order_by(
+        StudyMaterial.uploaded_at.desc()
+    ).all()
 
     return jsonify({
         "status": "success",
@@ -318,18 +365,15 @@ def get_materials():
     }), 200
 
 
+# Logged-in students and teachers can download materials.
+
 @app.route(
     "/api/materials/<int:material_id>/download",
     methods=["GET"]
 )
 @jwt_required()
 def download_material(material_id):
-    user_id = int(get_jwt_identity())
-
-    material = StudyMaterial.query.filter_by(
-        id=material_id,
-        user_id=user_id
-    ).first()
+    material = db.session.get(StudyMaterial, material_id)
 
     if not material:
         return jsonify({"msg": "Study material not found"}), 404
@@ -342,18 +386,25 @@ def download_material(material_id):
     )
 
 
+# Only teachers and admins can delete materials.
+# Teachers can delete their own uploads. Admins can delete any upload.
+
 @app.route("/api/materials/<int:material_id>", methods=["DELETE"])
 @jwt_required()
+@roles_required("teacher", "admin")
 def delete_material(material_id):
     user_id = int(get_jwt_identity())
+    user = db.session.get(User, user_id)
 
-    material = StudyMaterial.query.filter_by(
-        id=material_id,
-        user_id=user_id
-    ).first()
+    material = db.session.get(StudyMaterial, material_id)
 
     if not material:
         return jsonify({"msg": "Study material not found"}), 404
+
+    if user.role != "admin" and material.user_id != user_id:
+        return jsonify({
+            "msg": "You can only delete materials uploaded by you"
+        }), 403
 
     file_path = os.path.join(
         app.config["UPLOAD_FOLDER"],
@@ -522,11 +573,11 @@ def delete_note(note_id):
         db.session.rollback()
         return jsonify({"msg": "Could not delete note"}), 500
 
-
 # -------------------- QUIZZES --------------------
 
 @app.route("/api/quizzes", methods=["POST"])
 @jwt_required()
+@roles_required("teacher", "admin")
 def create_quiz():
     user_id = int(get_jwt_identity())
     data = request.get_json(silent=True) or {}
@@ -626,7 +677,6 @@ def get_quiz(quiz_id):
     if not quiz:
         return jsonify({"msg": "Quiz not found"}), 404
 
-    # Do not reveal correct answers before submission.
     safe_questions = [
         {
             "question": question["question"],
@@ -731,6 +781,8 @@ def submit_quiz(quiz_id):
         return jsonify({"msg": "Could not submit quiz"}), 500
 
 
+# -------------------- STUDENT QUIZ ATTEMPTS --------------------
+
 @app.route("/api/quiz-attempts", methods=["GET"])
 @jwt_required()
 def get_quiz_attempts():
@@ -758,6 +810,55 @@ def get_quiz_attempts():
                 "attempted_at": attempt.attempted_at.isoformat()
             }
             for attempt in attempts
+        ]
+    }), 200
+
+
+# -------------------- TEACHER STUDENT PERFORMANCE --------------------
+
+@app.route("/api/teacher/performance", methods=["GET"])
+@jwt_required()
+@roles_required("teacher", "admin")
+def teacher_performance():
+    user_id = int(get_jwt_identity())
+    current_user = db.session.get(User, user_id)
+
+    if not current_user:
+        return jsonify({"msg": "User not found"}), 404
+
+    # Teachers can view attempts for quizzes they created.
+    # Admins can view attempts for all quizzes.
+    query = (
+        db.session.query(QuizAttempt, User, Quiz)
+        .join(User, QuizAttempt.user_id == User.id)
+        .join(Quiz, QuizAttempt.quiz_id == Quiz.id)
+    )
+
+    if current_user.role != "admin":
+        query = query.filter(Quiz.user_id == user_id)
+
+    attempts = query.order_by(
+        QuizAttempt.attempted_at.desc()
+    ).all()
+
+    return jsonify({
+        "status": "success",
+        "attempts": [
+            {
+                "id": attempt.id,
+                "student_name": student.name,
+                "student_email": student.email,
+                "quiz_id": quiz.id,
+                "quiz_title": quiz.title,
+                "score": attempt.score,
+                "total_questions": attempt.total_questions,
+                "percentage": round(
+                    (attempt.score / attempt.total_questions) * 100,
+                    2
+                ) if attempt.total_questions else 0,
+                "attempted_at": attempt.attempted_at.isoformat()
+            }
+            for attempt, student, quiz in attempts
         ]
     }), 200
 

@@ -454,78 +454,64 @@ function StudentDashboard({ user, onLogout }) {
           </>
         );
 
-      case "Study Materials":
-        return (
-          <>
-            <h2>Study Materials</h2>
-            <p>Upload and manage your PDF study materials.</p>
+      
+case "Study Materials":
+  return (
+    <>
+      <h2>Study Materials</h2>
+      <p>View and download study materials shared by your teachers.</p>
 
-            <div style={styles.formCard}>
-              <Upload size={35} color="#2563eb" />
+      <div style={styles.formCard}>
+        <BookOpen size={35} color="#2563eb" />
+        <h3>Shared Study Materials</h3>
+        <p>Access PDFs uploaded by your teachers.</p>
 
-              <h3>Upload Study Material</h3>
-              <p>Select a PDF file from your device.</p>
+        <button
+          type="button"
+          style={styles.primaryButton}
+          onClick={fetchMaterials}
+          disabled={materialsLoading}
+        >
+          {materialsLoading ? "Refreshing..." : "Refresh Materials"}
+        </button>
+      </div>
 
-              <form onSubmit={uploadMaterial}>
-                <input
-                  type="file"
-                  accept=".pdf,application/pdf"
-                  onChange={(e) =>
-                    setSelectedFile(e.target.files[0] || null)
-                  }
-                  style={styles.fileInput}
-                />
+      <h3 style={styles.sectionHeading}>
+        Available Study Materials
+      </h3>
 
-                <button type="submit" style={styles.primaryButton}>
-                  <Upload size={18} />
-                  Upload PDF
-                </button>
-              </form>
+      {materialsLoading ? (
+        <p>Loading materials...</p>
+      ) : materials.length === 0 ? (
+        <p>No study materials are available yet.</p>
+      ) : (
+        materials.map((material) => (
+          <div key={material.id} style={styles.itemCard}>
+            <div style={styles.itemInfo}>
+              <FileText size={30} color="#2563eb" />
+
+              <div>
+                <strong>{material.filename}</strong>
+                <small>
+                  Uploaded: {material.uploaded_at}
+                </small>
+              </div>
             </div>
 
-            <h3 style={styles.sectionHeading}>
-              My Uploaded Materials
-            </h3>
-
-            {materialsLoading ? (
-              <p>Loading materials...</p>
-            ) : materials.length === 0 ? (
-              <p>No study materials uploaded yet.</p>
-            ) : (
-              materials.map((material) => (
-                <div key={material.id} style={styles.itemCard}>
-                  <div style={styles.itemInfo}>
-                    <FileText size={30} color="#2563eb" />
-
-                    <div>
-                      <strong>{material.filename}</strong>
-                      <small>
-                        Uploaded: {material.uploaded_at}
-                      </small>
-                    </div>
-                  </div>
-
-                  <div style={styles.actionButtons}>
-                    <button
-                      style={styles.downloadButton}
-                      onClick={() => downloadMaterial(material)}
-                    >
-                      <Download size={18} />
-                      Download
-                    </button>
-
-                    <button
-                      style={styles.deleteButton}
-                      onClick={() => deleteMaterial(material.id)}
-                    >
-                      <Trash2 size={18} />
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </>
-        );
+            <div style={styles.actionButtons}>
+              <button
+                style={styles.downloadButton}
+                onClick={() => downloadMaterial(material)}
+              >
+                <Download size={18} />
+                Download PDF
+              </button>
+            </div>
+          </div>
+        ))
+      )}
+    </>
+  );
 
       case "My Notes":
         return (
