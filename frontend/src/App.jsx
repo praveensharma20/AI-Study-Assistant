@@ -1,3 +1,4 @@
+
 import StudentDashboard from "./components/StudentDashboard";
 import { useEffect, useState } from "react";
 import axios from "axios";
@@ -18,6 +19,15 @@ function TeacherDashboard({ user, onLogout }) {
 
   const [performance, setPerformance] = useState([]);
   const [loadingPerformance, setLoadingPerformance] = useState(false);
+
+  // Flashcard states
+  const [flashcards, setFlashcards] = useState([]);
+  const [loadingFlashcards, setLoadingFlashcards] = useState(false);
+  const [savingFlashcard, setSavingFlashcard] = useState(false);
+  const [editingFlashcardId, setEditingFlashcardId] = useState(null);
+  const [flashcardSubject, setFlashcardSubject] = useState("");
+  const [flashcardQuestion, setFlashcardQuestion] = useState("");
+  const [flashcardAnswer, setFlashcardAnswer] = useState("");
 
   const [quizTitle, setQuizTitle] = useState("");
   const [quizDescription, setQuizDescription] = useState("");
@@ -97,11 +107,158 @@ function TeacherDashboard({ user, onLogout }) {
     }
   };
 
+  // -------------------- FLASHCARD MANAGEMENT --------------------
+
+  const fetchFlashcards = async () => {
+    setLoadingFlashcards(true);
+    setError("");
+
+    try {
+      const response = await axios.get(`${API_URL}/api/flashcards`, {
+        headers: getHeaders(),
+      });
+
+      setFlashcards(response.data.flashcards || []);
+    } catch (err) {
+      setError(err.response?.data?.msg || "Could not load flashcards");
+    } finally {
+      setLoadingFlashcards(false);
+    }
+  };
+
+  const resetFlashcardForm = () => {
+    setFlashcardSubject("");
+    setFlashcardQuestion("");
+    setFlashcardAnswer("");
+    setEditingFlashcardId(null);
+  };
+
+  const handleCreateFlashcard = async (e) => {
+    e.preventDefault();
+
+    setMessage("");
+    setError("");
+
+    if (
+      !flashcardSubject.trim() ||
+      !flashcardQuestion.trim() ||
+      !flashcardAnswer.trim()
+    ) {
+      setError("Please fill in all flashcard fields.");
+      return;
+    }
+
+    const flashcardData = {
+      subject: flashcardSubject.trim(),
+      question: flashcardQuestion.trim(),
+      answer: flashcardAnswer.trim(),
+    };
+
+    setSavingFlashcard(true);
+
+    try {
+      const response = await axios.post(
+        `${API_URL}/api/flashcards`,
+        flashcardData,
+        { headers: getHeaders() }
+      );
+
+      setMessage(response.data.message || "Flashcard created successfully.");
+      resetFlashcardForm();
+      await fetchFlashcards();
+    } catch (err) {
+      setError(err.response?.data?.msg || "Could not create flashcard.");
+    } finally {
+      setSavingFlashcard(false);
+    }
+  };
+
+  const handleEditFlashcard = (flashcard) => {
+    setEditingFlashcardId(flashcard.id);
+    setFlashcardSubject(flashcard.subject || "");
+    setFlashcardQuestion(flashcard.question || "");
+    setFlashcardAnswer(flashcard.answer || "");
+    setMessage("");
+    setError("");
+
+    document.getElementById("flashcard-form")?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  };
+
+  const handleUpdateFlashcard = async (e) => {
+    e.preventDefault();
+
+    setMessage("");
+    setError("");
+
+    if (
+      !flashcardSubject.trim() ||
+      !flashcardQuestion.trim() ||
+      !flashcardAnswer.trim()
+    ) {
+      setError("Please fill in all flashcard fields.");
+      return;
+    }
+
+    setSavingFlashcard(true);
+
+    try {
+      const response = await axios.put(
+        `${API_URL}/api/flashcards/${editingFlashcardId}`,
+        {
+          subject: flashcardSubject.trim(),
+          question: flashcardQuestion.trim(),
+          answer: flashcardAnswer.trim(),
+        },
+        { headers: getHeaders() }
+      );
+
+      setMessage(response.data.message || "Flashcard updated successfully.");
+      resetFlashcardForm();
+      await fetchFlashcards();
+    } catch (err) {
+      setError(err.response?.data?.msg || "Could not update flashcard.");
+    } finally {
+      setSavingFlashcard(false);
+    }
+  };
+
+  const handleDeleteFlashcard = async (flashcardId) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this flashcard?"
+    );
+
+    if (!confirmed) return;
+
+    setMessage("");
+    setError("");
+
+    try {
+      const response = await axios.delete(
+        `${API_URL}/api/flashcards/${flashcardId}`,
+        { headers: getHeaders() }
+      );
+
+      setMessage(response.data.message || "Flashcard deleted successfully.");
+
+      if (editingFlashcardId === flashcardId) {
+        resetFlashcardForm();
+      }
+
+      await fetchFlashcards();
+    } catch (err) {
+      setError(err.response?.data?.msg || "Could not delete flashcard.");
+    }
+  };
+
   // Load dashboard data
   useEffect(() => {
     fetchMaterials();
     fetchQuizzes();
     fetchPerformance();
+    fetchFlashcards();
   }, []);
 
   const handleUpload = async (e) => {
@@ -339,8 +496,8 @@ function TeacherDashboard({ user, onLogout }) {
       <div style={styles.teacherCard}>
         <h2>Welcome to AI Study Assistant</h2>
         <p>
-          You are logged in as a teacher. Manage study materials and
-          create quizzes for your students.
+          You are logged in as a teacher. Manage study materials, create
+          quizzes, and prepare flashcards for your students.
         </p>
       </div>
 
@@ -604,6 +761,154 @@ function TeacherDashboard({ user, onLogout }) {
         )}
       </div>
 
+      {/* FLASHCARD MANAGEMENT */}
+
+      <div style={styles.sectionCard}>
+        <h2 style={styles.sectionTitle}>Flashcard Management</h2>
+
+        <p style={styles.sectionDescription}>
+          Create and manage revision flashcards for your students.
+        </p>
+
+        <form
+          id="flashcard-form"
+          onSubmit={
+            editingFlashcardId
+              ? handleUpdateFlashcard
+              : handleCreateFlashcard
+          }
+          style={styles.flashcardForm}
+        >
+          <div style={styles.quizField}>
+            <label style={styles.fieldLabel}>Subject</label>
+
+            <input
+              type="text"
+              value={flashcardSubject}
+              onChange={(e) => setFlashcardSubject(e.target.value)}
+              placeholder="Example: Python"
+              maxLength={100}
+              required
+              style={styles.quizInput}
+            />
+          </div>
+
+          <div style={styles.quizField}>
+            <label style={styles.fieldLabel}>Question</label>
+
+            <textarea
+              value={flashcardQuestion}
+              onChange={(e) => setFlashcardQuestion(e.target.value)}
+              placeholder="Enter the flashcard question"
+              rows={3}
+              required
+              style={styles.quizTextarea}
+            />
+          </div>
+
+          <div style={styles.quizField}>
+            <label style={styles.fieldLabel}>Answer</label>
+
+            <textarea
+              value={flashcardAnswer}
+              onChange={(e) => setFlashcardAnswer(e.target.value)}
+              placeholder="Enter the answer"
+              rows={4}
+              required
+              style={styles.quizTextarea}
+            />
+          </div>
+
+          <div style={styles.quizActions}>
+            <button
+              type="submit"
+              disabled={savingFlashcard}
+              style={styles.createQuizButton}
+            >
+              {savingFlashcard
+                ? "Saving..."
+                : editingFlashcardId
+                  ? "Update Flashcard"
+                  : "Create Flashcard"}
+            </button>
+
+            {editingFlashcardId && (
+              <button
+                type="button"
+                onClick={resetFlashcardForm}
+                style={styles.addQuestionButton}
+              >
+                Cancel Edit
+              </button>
+            )}
+          </div>
+        </form>
+
+        <div style={styles.materialHeader}>
+          <div>
+            <h3>Created Flashcards</h3>
+            <p style={styles.sectionDescription}>
+              Manage your revision questions and answers.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={fetchFlashcards}
+            disabled={loadingFlashcards}
+            style={styles.refreshButton}
+          >
+            {loadingFlashcards ? "Refreshing..." : "Refresh"}
+          </button>
+        </div>
+
+        {loadingFlashcards ? (
+          <p>Loading flashcards...</p>
+        ) : flashcards.length === 0 ? (
+          <p style={styles.emptyMessage}>
+            No flashcards created yet. Create your first flashcard above.
+          </p>
+        ) : (
+          <div style={styles.flashcardList}>
+            {flashcards.map((flashcard) => (
+              <div key={flashcard.id} style={styles.flashcardItem}>
+                <div style={styles.flashcardContent}>
+                  <span style={styles.flashcardSubject}>
+                    {flashcard.subject}
+                  </span>
+
+                  <h3 style={styles.flashcardQuestion}>
+                    {flashcard.question}
+                  </h3>
+
+                  <p style={styles.flashcardAnswer}>
+                    {flashcard.answer}
+                  </p>
+                </div>
+
+                <div style={styles.flashcardActions}>
+                  <button
+                    type="button"
+                    onClick={() => handleEditFlashcard(flashcard)}
+                    style={styles.editButton}
+                  >
+                    Edit
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteFlashcard(flashcard.id)}
+                    style={styles.deleteButton}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* STUDENT PERFORMANCE */}
 
       <div style={styles.sectionCard}>
@@ -694,6 +999,324 @@ function TeacherDashboard({ user, onLogout }) {
 
       <div style={styles.profileCard}>
         <h3>My Profile</h3>
+        <p><strong>Name:</strong> {user.name}</p>
+        <p><strong>Email:</strong> {user.email}</p>
+        <p><strong>Role:</strong> {user.role}</p>
+      </div>
+    </div>
+  );
+}
+
+
+// -------------------- ADMIN DASHBOARD --------------------
+
+function AdminDashboard({ user, onLogout }) {
+  const [statistics, setStatistics] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [users, setUsers] = useState([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [usersError, setUsersError] = useState("");
+  const [usersMessage, setUsersMessage] = useState("");
+  const [editingRoles, setEditingRoles] = useState({});
+  const [updatingUserId, setUpdatingUserId] = useState(null);
+
+  const fetchDashboard = async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await axios.get(`${API_URL}/api/admin/dashboard`, {
+        headers: {
+          Authorization: `Bearer ${sessionStorage.getItem("access_token")}`,
+        },
+      });
+
+      setStatistics(response.data.statistics || {});
+    } catch (err) {
+      setError(
+        err.response?.data?.msg ||
+          err.response?.data?.message ||
+          "Could not load admin dashboard statistics."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // -------------------- ADMIN USER MANAGEMENT --------------------
+
+  const fetchUsers = async () => {
+    setLoadingUsers(true);
+    setUsersError("");
+
+    try {
+      const response = await axios.get(`${API_URL}/api/admin/users`, {
+        headers: {
+          Authorization: `Bearer ${sessionStorage.getItem("access_token")}`,
+        },
+      });
+
+      const loadedUsers = response.data.users || [];
+      setUsers(loadedUsers);
+      setEditingRoles(
+        Object.fromEntries(loadedUsers.map((item) => [item.id, item.role]))
+      );
+    } catch (err) {
+      setUsersError(
+        err.response?.data?.msg ||
+          err.response?.data?.message ||
+          "Could not load users."
+      );
+    } finally {
+      setLoadingUsers(false);
+    }
+  };
+
+  const updateUserRole = async (userId) => {
+    const selectedRole = editingRoles[userId];
+    const currentUser = users.find((item) => item.id === userId);
+
+    if (!currentUser || !selectedRole || selectedRole === currentUser.role) {
+      return;
+    }
+
+    setUpdatingUserId(userId);
+    setUsersError("");
+    setUsersMessage("");
+
+    try {
+      const response = await axios.patch(
+        `${API_URL}/api/admin/users/${userId}/role`,
+        { role: selectedRole },
+        {
+          headers: {
+            Authorization: `Bearer ${sessionStorage.getItem("access_token")}`,
+          },
+        }
+      );
+
+      const updatedUser = response.data.user;
+      setUsers((previous) =>
+        previous.map((item) =>
+          item.id === userId ? { ...item, role: updatedUser.role } : item
+        )
+      );
+      setEditingRoles((previous) => ({
+        ...previous,
+        [userId]: updatedUser.role,
+      }));
+      setUsersMessage(response.data.message || "User role updated successfully.");
+      await fetchDashboard();
+    } catch (err) {
+      setUsersError(
+        err.response?.data?.msg ||
+          err.response?.data?.message ||
+          "Could not update user role."
+      );
+    } finally {
+      setUpdatingUserId(null);
+    }
+  };
+
+  useEffect(() => {
+    fetchDashboard();
+    fetchUsers();
+  }, []);
+
+  const statisticCards = [
+    { label: "Total Users", value: statistics?.total_users, color: "#2563eb" },
+    { label: "Students", value: statistics?.total_students, color: "#0891b2" },
+    { label: "Teachers", value: statistics?.total_teachers, color: "#7c3aed" },
+    { label: "Admins", value: statistics?.total_admins, color: "#d97706" },
+    { label: "Study Materials", value: statistics?.total_materials, color: "#059669" },
+    { label: "Quizzes", value: statistics?.total_quizzes, color: "#db2777" },
+    { label: "Quiz Attempts", value: statistics?.total_attempts, color: "#4f46e5" },
+  ];
+
+  return (
+    <div style={styles.teacherContainer}>
+      <div style={styles.teacherHeader}>
+        <div>
+          <h1 style={styles.adminTitle}>Admin Dashboard</h1>
+          <p style={styles.teacherSubtitle}>Welcome, {user.name}!</p>
+        </div>
+
+        <button onClick={onLogout} style={styles.logoutButton}>
+          Logout
+        </button>
+      </div>
+
+      <div style={styles.adminWelcomeCard}>
+        <h2 style={styles.adminWelcomeTitle}>Platform Overview</h2>
+        <p style={styles.sectionDescription}>
+          Monitor users, learning materials, quizzes, and student activity
+          across AI Study Assistant.
+        </p>
+      </div>
+
+      <div style={styles.adminSectionHeader}>
+        <div>
+          <h2 style={styles.sectionTitle}>System Statistics</h2>
+          <p style={styles.sectionDescription}>
+            A quick summary of the platform.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={fetchDashboard}
+          disabled={loading}
+          style={styles.refreshButton}
+        >
+          {loading ? "Refreshing..." : "Refresh"}
+        </button>
+      </div>
+
+      {error && <p style={styles.errorMessage}>{error}</p>}
+
+      {loading && !statistics ? (
+        <p style={styles.emptyMessage}>Loading dashboard statistics...</p>
+      ) : statistics ? (
+        <div style={styles.adminStatsGrid}>
+          {statisticCards.map((card) => (
+            <div key={card.label} style={styles.adminStatCard}>
+              <div
+                style={{
+                  ...styles.adminStatAccent,
+                  background: card.color,
+                }}
+              />
+              <p style={styles.adminStatLabel}>{card.label}</p>
+              <h2 style={styles.adminStatValue}>
+                {card.value ?? 0}
+              </h2>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {/* ADMIN USER MANAGEMENT */}
+
+      <div style={styles.sectionCard}>
+        <div style={styles.adminSectionHeader}>
+          <div>
+            <h2 style={styles.sectionTitle}>User Management</h2>
+            <p style={styles.sectionDescription}>
+              View users and change their roles between Student and Teacher.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={fetchUsers}
+            disabled={loadingUsers}
+            style={styles.refreshButton}
+          >
+            {loadingUsers ? "Refreshing..." : "Refresh"}
+          </button>
+        </div>
+
+        {usersError && <p style={styles.errorMessage}>{usersError}</p>}
+        {usersMessage && <p style={styles.successMessage}>{usersMessage}</p>}
+
+        {loadingUsers && users.length === 0 ? (
+          <p style={styles.emptyMessage}>Loading users...</p>
+        ) : users.length === 0 ? (
+          <p style={styles.emptyMessage}>No users found.</p>
+        ) : (
+          <div style={styles.performanceWrapper}>
+            <table style={styles.performanceTable}>
+              <thead>
+                <tr>
+                  <th style={styles.performanceTh}>User ID</th>
+                  <th style={styles.performanceTh}>Full Name</th>
+                  <th style={styles.performanceTh}>Email</th>
+                  <th style={styles.performanceTh}>Current Role</th>
+                  <th style={styles.performanceTh}>Change Role</th>
+                  <th style={styles.performanceTh}>Action</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {users.map((item) => (
+                  <tr key={item.id}>
+                    <td style={styles.performanceTd}>{item.id}</td>
+                    <td style={styles.performanceTd}>{item.name}</td>
+                    <td style={styles.performanceTd}>{item.email}</td>
+                    <td style={styles.performanceTd}>
+                      <span style={{ textTransform: "capitalize" }}>
+                        {item.role}
+                      </span>
+                    </td>
+                    <td style={styles.performanceTd}>
+                      {item.role === "admin" ? (
+                        <span>Admin account protected</span>
+                      ) : (
+                        <select
+                          value={editingRoles[item.id] || item.role}
+                          onChange={(e) =>
+                            setEditingRoles((previous) => ({
+                              ...previous,
+                              [item.id]: e.target.value,
+                            }))
+                          }
+                          disabled={updatingUserId === item.id}
+                          style={{
+                            padding: "8px 10px",
+                            border: "1px solid #cbd5e1",
+                            borderRadius: "6px",
+                            background: "#ffffff",
+                          }}
+                        >
+                          <option value="student">Student</option>
+                          <option value="teacher">Teacher</option>
+                        </select>
+                      )}
+                    </td>
+                    <td style={styles.performanceTd}>
+                      {item.role === "admin" ? (
+                        <span>-</span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => updateUserRole(item.id)}
+                          disabled={
+                            updatingUserId === item.id ||
+                            !editingRoles[item.id] ||
+                            editingRoles[item.id] === item.role
+                          }
+                          style={{
+                            ...styles.uploadButton,
+                            opacity:
+                              updatingUserId === item.id ||
+                              !editingRoles[item.id] ||
+                              editingRoles[item.id] === item.role
+                                ? 0.55
+                                : 1,
+                            cursor:
+                              updatingUserId === item.id ||
+                              !editingRoles[item.id] ||
+                              editingRoles[item.id] === item.role
+                                ? "not-allowed"
+                                : "pointer",
+                          }}
+                        >
+                          {updatingUserId === item.id ? "Saving..." : "Save"}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <div style={styles.profileCard}>
+        <h3>Admin Profile</h3>
         <p><strong>Name:</strong> {user.name}</p>
         <p><strong>Email:</strong> {user.email}</p>
         <p><strong>Role:</strong> {user.role}</p>
@@ -845,13 +1468,10 @@ function App() {
 
     if (loggedInUser.role === "admin") {
       return (
-        <div style={styles.teacherContainer}>
-          <h1>Admin Dashboard</h1>
-          <p>Welcome, {loggedInUser.name}!</p>
-          <button onClick={handleLogout} style={styles.logoutButton}>
-            Logout
-          </button>
-        </div>
+        <AdminDashboard
+          user={loggedInUser}
+          onLogout={handleLogout}
+        />
       );
     }
   }
@@ -1421,6 +2041,79 @@ const styles = {
     fontWeight: "600",
   },
 
+  // Flashcard styles
+  flashcardForm: {
+    marginTop: "20px",
+  },
+
+  flashcardList: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+    gap: "16px",
+    marginTop: "15px",
+  },
+
+  flashcardItem: {
+    border: "1px solid #e2e8f0",
+    borderRadius: "10px",
+    padding: "18px",
+    background: "#f8fafc",
+    display: "flex",
+    flexDirection: "column",
+    justifyContent: "space-between",
+    gap: "15px",
+    minWidth: 0,
+  },
+
+  flashcardContent: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "10px",
+    overflowWrap: "anywhere",
+  },
+
+  flashcardSubject: {
+    display: "inline-block",
+    width: "fit-content",
+    background: "#dbeafe",
+    color: "#1d4ed8",
+    padding: "6px 10px",
+    borderRadius: "20px",
+    fontSize: "12px",
+    fontWeight: "600",
+  },
+
+  flashcardQuestion: {
+    color: "#1e293b",
+    fontSize: "16px",
+    margin: 0,
+    lineHeight: "1.5",
+  },
+
+  flashcardAnswer: {
+    color: "#475569",
+    fontSize: "14px",
+    lineHeight: "1.6",
+    margin: 0,
+    whiteSpace: "pre-wrap",
+  },
+
+  flashcardActions: {
+    display: "flex",
+    gap: "10px",
+    flexWrap: "wrap",
+  },
+
+  editButton: {
+    background: "#e0e7ff",
+    color: "#3730a3",
+    border: "none",
+    borderRadius: "6px",
+    padding: "9px 15px",
+    cursor: "pointer",
+    fontWeight: "600",
+  },
+
   performanceWrapper: {
     width: "100%",
     overflowX: "auto",
@@ -1457,6 +2150,71 @@ const styles = {
     fontWeight: "600",
     fontSize: "13px",
     display: "inline-block",
+  },
+
+  adminTitle: {
+    color: "#2563eb",
+    fontSize: "38px",
+    margin: "0 0 12px",
+  },
+
+  adminWelcomeCard: {
+    background: "#ffffff",
+    padding: "25px",
+    borderRadius: "12px",
+    marginBottom: "25px",
+    boxShadow: "0 4px 15px rgba(0,0,0,0.05)",
+  },
+
+  adminWelcomeTitle: {
+    color: "#1e293b",
+    marginTop: 0,
+    marginBottom: "10px",
+  },
+
+  adminSectionHeader: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: "12px",
+    marginBottom: "18px",
+  },
+
+  adminStatsGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+    gap: "18px",
+    marginBottom: "25px",
+  },
+
+  adminStatCard: {
+    position: "relative",
+    background: "#ffffff",
+    padding: "22px",
+    borderRadius: "12px",
+    boxShadow: "0 4px 15px rgba(0,0,0,0.05)",
+    overflow: "hidden",
+  },
+
+  adminStatAccent: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: "5px",
+    height: "100%",
+  },
+
+  adminStatLabel: {
+    color: "#64748b",
+    fontSize: "14px",
+    margin: "0 0 12px",
+  },
+
+  adminStatValue: {
+    color: "#1e293b",
+    fontSize: "32px",
+    margin: 0,
   },
 
   profileCard: {

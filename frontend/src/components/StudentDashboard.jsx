@@ -8,7 +8,6 @@ import {
   Brain,
   UserRound,
   LogOut,
-  Upload,
   Download,
   Trash2,
   Pencil,
@@ -16,7 +15,16 @@ import {
   X,
   FileText,
   ArrowLeft,
-  ClipboardList
+  ClipboardList,
+  TrendingUp,
+  Award,
+  Target,
+  History,
+  Layers,
+  Eye,
+  EyeOff,
+  ChevronLeft,
+  ChevronRight
 } from "lucide-react";
 
 const API_URL = "http://127.0.0.1:5000";
@@ -26,7 +34,6 @@ function StudentDashboard({ user, onLogout }) {
 
   // Study Materials
   const [materials, setMaterials] = useState([]);
-  const [selectedFile, setSelectedFile] = useState(null);
   const [materialsLoading, setMaterialsLoading] = useState(false);
 
   // Notes
@@ -45,6 +52,17 @@ function StudentDashboard({ user, onLogout }) {
   const [quizLoading, setQuizLoading] = useState(false);
   const [quizSubmitting, setQuizSubmitting] = useState(false);
 
+  // Student Progress
+  const [progress, setProgress] = useState(null);
+  const [progressLoading, setProgressLoading] = useState(false);
+
+  // Flashcards
+  const [flashcards, setFlashcards] = useState([]);
+  const [flashcardsLoading, setFlashcardsLoading] = useState(false);
+  const [selectedSubject, setSelectedSubject] = useState("All");
+  const [currentFlashcardIndex, setCurrentFlashcardIndex] = useState(0);
+  const [showFlashcardAnswer, setShowFlashcardAnswer] = useState(false);
+
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -61,6 +79,8 @@ function StudentDashboard({ user, onLogout }) {
     { name: "Study Materials", icon: BookOpen },
     { name: "My Notes", icon: NotebookPen },
     { name: "Quizzes", icon: Brain },
+    { name: "Flashcards", icon: Layers },
+    { name: "My Progress", icon: TrendingUp },
     { name: "My Profile", icon: UserRound }
   ];
 
@@ -76,6 +96,14 @@ function StudentDashboard({ user, onLogout }) {
     if (activePage === "Quizzes") {
       fetchQuizzes();
       fetchQuizAttempts();
+    }
+
+    if (activePage === "My Progress") {
+      fetchStudentProgress();
+    }
+
+    if (activePage === "Flashcards") {
+      fetchFlashcards();
     }
   }, [activePage]);
 
@@ -100,45 +128,6 @@ function StudentDashboard({ user, onLogout }) {
       );
     } finally {
       setMaterialsLoading(false);
-    }
-  };
-
-  const uploadMaterial = async (e) => {
-    e.preventDefault();
-
-    if (!selectedFile) {
-      setError("Please select a PDF file first.");
-      return;
-    }
-
-    const formData = new FormData();
-    formData.append("file", selectedFile);
-
-    try {
-      setError("");
-      setMessage("");
-
-      await axios.post(
-        `${API_URL}/api/materials`,
-        formData,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
-      );
-
-      setMessage("Study material uploaded successfully.");
-      setSelectedFile(null);
-
-      e.target.reset();
-      fetchMaterials();
-    } catch (err) {
-      setError(
-        err.response?.data?.msg ||
-        err.response?.data?.message ||
-        "PDF upload failed."
-      );
     }
   };
 
@@ -168,26 +157,6 @@ function StudentDashboard({ user, onLogout }) {
       window.URL.revokeObjectURL(blobUrl);
     } catch (err) {
       setError("Unable to download this PDF.");
-    }
-  };
-
-  const deleteMaterial = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this PDF?")) {
-      return;
-    }
-
-    try {
-      setError("");
-
-      await axios.delete(
-        `${API_URL}/api/materials/${id}`,
-        authConfig
-      );
-
-      setMessage("Study material deleted successfully.");
-      fetchMaterials();
-    } catch (err) {
-      setError("Unable to delete study material.");
     }
   };
 
@@ -414,6 +383,96 @@ function StudentDashboard({ user, onLogout }) {
     setError("");
   };
 
+  // ---------------- STUDENT PROGRESS ----------------
+
+  const fetchStudentProgress = async () => {
+    try {
+      setProgressLoading(true);
+      setError("");
+
+      const response = await axios.get(
+        `${API_URL}/api/student/progress`,
+        authConfig
+      );
+
+      setProgress(response.data.progress);
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        err.response?.data?.msg ||
+        "Unable to load student progress."
+      );
+    } finally {
+      setProgressLoading(false);
+    }
+  };
+
+  // ---------------- FLASHCARDS ----------------
+
+  const fetchFlashcards = async () => {
+    try {
+      setFlashcardsLoading(true);
+      setError("");
+
+      const response = await axios.get(
+        `${API_URL}/api/flashcards`,
+        authConfig
+      );
+
+      setFlashcards(response.data.flashcards || []);
+      setCurrentFlashcardIndex(0);
+      setShowFlashcardAnswer(false);
+      setSelectedSubject("All");
+    } catch (err) {
+      setError(
+        err.response?.data?.msg ||
+        err.response?.data?.message ||
+        "Unable to load flashcards."
+      );
+    } finally {
+      setFlashcardsLoading(false);
+    }
+  };
+
+  const subjects = [
+    "All",
+    ...new Set(flashcards.map((card) => card.subject))
+  ];
+
+  const filteredFlashcards =
+    selectedSubject === "All"
+      ? flashcards
+      : flashcards.filter(
+          (card) => card.subject === selectedSubject
+        );
+
+  const currentFlashcard =
+    filteredFlashcards[currentFlashcardIndex];
+
+  const changeFlashcard = (direction) => {
+    setCurrentFlashcardIndex((previous) => {
+      const nextIndex = previous + direction;
+
+      if (nextIndex < 0) {
+        return filteredFlashcards.length - 1;
+      }
+
+      if (nextIndex >= filteredFlashcards.length) {
+        return 0;
+      }
+
+      return nextIndex;
+    });
+
+    setShowFlashcardAnswer(false);
+  };
+
+  const changeSubject = (subject) => {
+    setSelectedSubject(subject);
+    setCurrentFlashcardIndex(0);
+    setShowFlashcardAnswer(false);
+  };
+
   // ---------------- PAGE CONTENT ----------------
 
   const renderContent = () => {
@@ -428,19 +487,31 @@ function StudentDashboard({ user, onLogout }) {
               <div style={styles.statCard}>
                 <BookOpen size={28} color="#2563eb" />
                 <h3>Study Materials</h3>
-                <p>Upload and manage your PDFs</p>
+                <p>Access study materials shared by your teachers.</p>
               </div>
 
               <div style={styles.statCard}>
                 <NotebookPen size={28} color="#16a34a" />
                 <h3>My Notes</h3>
-                <p>Create and manage your notes</p>
+                <p>Create and manage your personal notes.</p>
               </div>
 
               <div style={styles.statCard}>
                 <Brain size={28} color="#9333ea" />
                 <h3>Quizzes</h3>
-                <p>Practice and test your knowledge</p>
+                <p>Practice and test your knowledge.</p>
+              </div>
+
+              <div style={styles.statCard}>
+                <Layers size={28} color="#0891b2" />
+                <h3>Flashcards</h3>
+                <p>Revise important topics using flashcards.</p>
+              </div>
+
+              <div style={styles.statCard}>
+                <TrendingUp size={28} color="#d97706" />
+                <h3>My Progress</h3>
+                <p>Track your quiz performance and learning activity.</p>
               </div>
             </div>
 
@@ -448,70 +519,69 @@ function StudentDashboard({ user, onLogout }) {
               <h3>Start Your Learning Journey</h3>
               <p>
                 Manage your study materials, personal notes,
-                and quizzes from one place.
+                quizzes, flashcards, and learning progress from one place.
               </p>
             </div>
           </>
         );
 
-      
-case "Study Materials":
-  return (
-    <>
-      <h2>Study Materials</h2>
-      <p>View and download study materials shared by your teachers.</p>
+      case "Study Materials":
+        return (
+          <>
+            <h2>Study Materials</h2>
+            <p>View and download study materials shared by your teachers.</p>
 
-      <div style={styles.formCard}>
-        <BookOpen size={35} color="#2563eb" />
-        <h3>Shared Study Materials</h3>
-        <p>Access PDFs uploaded by your teachers.</p>
+            <div style={styles.formCard}>
+              <BookOpen size={35} color="#2563eb" />
+              <h3>Shared Study Materials</h3>
+              <p>Access PDFs uploaded by your teachers.</p>
 
-        <button
-          type="button"
-          style={styles.primaryButton}
-          onClick={fetchMaterials}
-          disabled={materialsLoading}
-        >
-          {materialsLoading ? "Refreshing..." : "Refresh Materials"}
-        </button>
-      </div>
-
-      <h3 style={styles.sectionHeading}>
-        Available Study Materials
-      </h3>
-
-      {materialsLoading ? (
-        <p>Loading materials...</p>
-      ) : materials.length === 0 ? (
-        <p>No study materials are available yet.</p>
-      ) : (
-        materials.map((material) => (
-          <div key={material.id} style={styles.itemCard}>
-            <div style={styles.itemInfo}>
-              <FileText size={30} color="#2563eb" />
-
-              <div>
-                <strong>{material.filename}</strong>
-                <small>
-                  Uploaded: {material.uploaded_at}
-                </small>
-              </div>
-            </div>
-
-            <div style={styles.actionButtons}>
               <button
-                style={styles.downloadButton}
-                onClick={() => downloadMaterial(material)}
+                type="button"
+                style={styles.primaryButton}
+                onClick={fetchMaterials}
+                disabled={materialsLoading}
               >
-                <Download size={18} />
-                Download PDF
+                {materialsLoading ? "Refreshing..." : "Refresh Materials"}
               </button>
             </div>
-          </div>
-        ))
-      )}
-    </>
-  );
+
+            <h3 style={styles.sectionHeading}>
+              Available Study Materials
+            </h3>
+
+            {materialsLoading ? (
+              <p>Loading materials...</p>
+            ) : materials.length === 0 ? (
+              <p>No study materials are available yet.</p>
+            ) : (
+              materials.map((material) => (
+                <div key={material.id} style={styles.itemCard}>
+                  <div style={styles.itemInfo}>
+                    <FileText size={30} color="#2563eb" />
+
+                    <div>
+                      <strong>{material.filename}</strong>
+                      <small>
+                        Uploaded: {material.uploaded_at}
+                      </small>
+                    </div>
+                  </div>
+
+                  <div style={styles.actionButtons}>
+                    <button
+                      style={styles.downloadButton}
+                      onClick={() => downloadMaterial(material)}
+                    >
+                      <Download size={18} />
+                      Download PDF
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </>
+        );
 
       case "My Notes":
         return (
@@ -787,6 +857,261 @@ case "Study Materials":
           </>
         );
 
+      // ---------------- FLASHCARDS PAGE ----------------
+
+      case "Flashcards":
+        return (
+          <>
+            <h2>Flashcards</h2>
+            <p>
+              Revise important concepts using flashcards shared by your teachers.
+            </p>
+
+            <div style={styles.formCard}>
+              <div style={styles.flashcardTop}>
+                <div>
+                  <Layers size={35} color="#0891b2" />
+                  <h3>Study Flashcards</h3>
+                  <p>Choose a subject and test your memory.</p>
+                </div>
+
+                <button
+                  style={styles.primaryButton}
+                  onClick={fetchFlashcards}
+                  disabled={flashcardsLoading}
+                >
+                  {flashcardsLoading ? "Refreshing..." : "Refresh"}
+                </button>
+              </div>
+
+              {flashcardsLoading ? (
+                <p>Loading flashcards...</p>
+              ) : flashcards.length === 0 ? (
+                <p>No flashcards are available yet. Your teachers can add them.</p>
+              ) : (
+                <>
+                  <label style={styles.flashcardLabel}>
+                    Select Subject
+                  </label>
+
+                  <select
+                    value={selectedSubject}
+                    onChange={(e) => changeSubject(e.target.value)}
+                    style={styles.textInput}
+                  >
+                    {subjects.map((subject) => (
+                      <option key={subject} value={subject}>
+                        {subject}
+                      </option>
+                    ))}
+                  </select>
+
+                  {filteredFlashcards.length === 0 ? (
+                    <p>No flashcards found for this subject.</p>
+                  ) : (
+                    <>
+                      <div style={styles.flashcardCounter}>
+                        Card {currentFlashcardIndex + 1} of{" "}
+                        {filteredFlashcards.length}
+                      </div>
+
+                      <div style={styles.flashcardStudyCard}>
+                        <span style={styles.subjectBadge}>
+                          {currentFlashcard.subject}
+                        </span>
+
+                        <h3>Question</h3>
+                        <p style={styles.flashcardQuestion}>
+                          {currentFlashcard.question}
+                        </p>
+
+                        {showFlashcardAnswer ? (
+                          <div style={styles.flashcardAnswer}>
+                            <h3>Answer</h3>
+                            <p>{currentFlashcard.answer}</p>
+                          </div>
+                        ) : (
+                          <p style={styles.answerHint}>
+                            Think about the answer before revealing it.
+                          </p>
+                        )}
+
+                        <button
+                          style={styles.primaryButton}
+                          onClick={() =>
+                            setShowFlashcardAnswer((previous) => !previous)
+                          }
+                        >
+                          {showFlashcardAnswer ? (
+                            <>
+                              <EyeOff size={18} />
+                              Hide Answer
+                            </>
+                          ) : (
+                            <>
+                              <Eye size={18} />
+                              Show Answer
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      <div style={styles.flashcardNavigation}>
+                        <button
+                          style={styles.cancelButton}
+                          onClick={() => changeFlashcard(-1)}
+                        >
+                          <ChevronLeft size={18} />
+                          Previous
+                        </button>
+
+                        <button
+                          style={styles.primaryButton}
+                          onClick={() => changeFlashcard(1)}
+                        >
+                          Next
+                          <ChevronRight size={18} />
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+          </>
+        );
+
+      // ---------------- STUDENT PROGRESS PAGE ----------------
+
+      case "My Progress":
+        return (
+          <>
+            <h2>My Learning Progress</h2>
+            <p>Track your quiz performance and learning activity.</p>
+
+            {progressLoading ? (
+              <p>Loading your progress...</p>
+            ) : progress ? (
+              <>
+                <div style={styles.statsGrid}>
+                  <div style={styles.progressCard}>
+                    <ClipboardList size={28} color="#2563eb" />
+                    <h3>Total Attempts</h3>
+                    <h2>{progress.total_attempts}</h2>
+                  </div>
+
+                  <div style={styles.progressCard}>
+                    <BookOpen size={28} color="#16a34a" />
+                    <h3>Unique Quizzes</h3>
+                    <h2>{progress.unique_quizzes_attempted}</h2>
+                  </div>
+
+                  <div style={styles.progressCard}>
+                    <Target size={28} color="#9333ea" />
+                    <h3>Average Score</h3>
+                    <h2>{progress.average_score}%</h2>
+                  </div>
+
+                  <div style={styles.progressCard}>
+                    <Award size={28} color="#d97706" />
+                    <h3>Best Score</h3>
+                    <h2>{progress.best_score}%</h2>
+                  </div>
+                </div>
+
+                <div style={styles.progressSection}>
+                  <h3 style={styles.progressHeading}>
+                    <History size={20} />
+                    Recent Quiz Activity
+                  </h3>
+
+                  {progress.recent_activity.length === 0 ? (
+                    <p>No quiz activity yet.</p>
+                  ) : (
+                    progress.recent_activity.map((item) => (
+                      <div
+                        key={item.attempt_id}
+                        style={styles.progressItem}
+                      >
+                        <div>
+                          <strong>{item.quiz_title}</strong>
+                          <p>
+                            Score: {item.score}/{item.total_questions}
+                          </p>
+                          <small>
+                            {new Date(item.attempted_at).toLocaleString()}
+                          </small>
+                        </div>
+
+                        <strong style={styles.percentage}>
+                          {item.percentage}%
+                        </strong>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <div style={styles.progressSection}>
+                  <h3>Progress History</h3>
+
+                  {progress.progress_history.length === 0 ? (
+                    <p>No progress history available.</p>
+                  ) : (
+                    progress.progress_history.map((item) => (
+                      <div
+                        key={item.attempt_id}
+                        style={styles.historyItem}
+                      >
+                        <div style={styles.historyHeader}>
+                          <strong>{item.quiz_title}</strong>
+                          <strong>{item.percentage}%</strong>
+                        </div>
+
+                        <div style={styles.progressBarBackground}>
+                          <div
+                            style={{
+                              ...styles.progressBarFill,
+                              width: `${Math.min(
+                                100,
+                                Math.max(0, item.percentage)
+                              )}%`
+                            }}
+                          />
+                        </div>
+
+                        <small>
+                          Score: {item.score}/{item.total_questions} |
+                          {" "}
+                          {new Date(item.attempted_at).toLocaleDateString()}
+                        </small>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <button
+                  style={styles.primaryButton}
+                  onClick={fetchStudentProgress}
+                  disabled={progressLoading}
+                >
+                  Refresh Progress
+                </button>
+              </>
+            ) : (
+              <div style={styles.progressSection}>
+                <p>Progress information is not available yet.</p>
+
+                <button
+                  style={styles.primaryButton}
+                  onClick={fetchStudentProgress}
+                >
+                  Load Progress
+                </button>
+              </div>
+            )}
+          </>
+        );
+
       case "My Profile":
         return (
           <>
@@ -991,11 +1316,6 @@ const styles = {
     borderRadius: "12px",
     marginTop: "25px",
     marginBottom: "30px"
-  },
-
-  fileInput: {
-    display: "block",
-    margin: "20px 0"
   },
 
   textInput: {
@@ -1230,6 +1550,134 @@ const styles = {
   percentage: {
     color: "#15803d",
     fontSize: "20px"
+  },
+
+  // Student Progress styles
+
+  progressCard: {
+    background: "#ffffff",
+    padding: "25px",
+    borderRadius: "12px",
+    boxShadow: "0 2px 8px rgba(0,0,0,0.04)"
+  },
+
+  progressSection: {
+    background: "#ffffff",
+    padding: "25px",
+    borderRadius: "12px",
+    marginTop: "30px",
+    marginBottom: "25px"
+  },
+
+  progressHeading: {
+    display: "flex",
+    alignItems: "center",
+    gap: "10px"
+  },
+
+  progressItem: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "15px",
+    padding: "18px 0",
+    borderBottom: "1px solid #e2e8f0"
+  },
+
+  historyItem: {
+    marginTop: "22px",
+    marginBottom: "25px"
+  },
+
+  historyHeader: {
+    display: "flex",
+    justifyContent: "space-between",
+    marginBottom: "10px"
+  },
+
+  progressBarBackground: {
+    width: "100%",
+    height: "10px",
+    background: "#e2e8f0",
+    borderRadius: "10px",
+    overflow: "hidden",
+    marginBottom: "8px"
+  },
+
+  progressBarFill: {
+    height: "100%",
+    background: "#2563eb",
+    borderRadius: "10px",
+    transition: "width 0.3s ease"
+  },
+
+  // Flashcard styles
+
+  flashcardTop: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "15px",
+    flexWrap: "wrap"
+  },
+
+  flashcardLabel: {
+    display: "block",
+    fontWeight: "bold",
+    marginTop: "25px"
+  },
+
+  flashcardCounter: {
+    textAlign: "center",
+    color: "#64748b",
+    margin: "25px 0 15px"
+  },
+
+  flashcardStudyCard: {
+    background: "#f8fafc",
+    border: "1px solid #e2e8f0",
+    borderRadius: "14px",
+    padding: "30px",
+    textAlign: "center",
+    marginTop: "15px"
+  },
+
+  subjectBadge: {
+    display: "inline-block",
+    background: "#cffafe",
+    color: "#0e7490",
+    padding: "7px 14px",
+    borderRadius: "20px",
+    fontSize: "13px",
+    fontWeight: "bold"
+  },
+
+  flashcardQuestion: {
+    fontSize: "20px",
+    lineHeight: "1.6",
+    margin: "25px 0"
+  },
+
+  flashcardAnswer: {
+    background: "#ecfdf5",
+    border: "1px solid #bbf7d0",
+    borderRadius: "10px",
+    padding: "20px",
+    margin: "20px 0",
+    lineHeight: "1.7",
+    textAlign: "left"
+  },
+
+  answerHint: {
+    color: "#64748b",
+    margin: "25px 0"
+  },
+
+  flashcardNavigation: {
+    display: "flex",
+    justifyContent: "space-between",
+    gap: "15px",
+    marginTop: "20px"
   },
 
   successMessage: {
