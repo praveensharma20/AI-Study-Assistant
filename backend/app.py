@@ -136,6 +136,32 @@ class QuizAttempt(db.Model):
     answers = db.Column(db.JSON, nullable=False)
     attempted_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+class Flashcard(db.Model):
+    __tablename__ = "flashcards"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id"),
+        nullable=False,
+        index=True
+    )
+
+    subject = db.Column(db.String(100), nullable=False)
+    question = db.Column(db.Text, nullable=False)
+    answer = db.Column(db.Text, nullable=False)
+
+    created_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow
+    )
+
+    updated_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow
+    )
 
 # -------------------- ROLE-BASED ACCESS CONTROL --------------------
 
@@ -812,6 +838,394 @@ def get_quiz_attempts():
             for attempt in attempts
         ]
     }), 200
+
+
+# -------------------- FLASHCARDS API --------------------
+
+# Teachers and admins can create flashcards.
+
+@app.route("/api/flashcards", methods=["POST"])
+@jwt_required()
+@roles_required("teacher", "admin")
+def create_flashcard():
+    user_id = int(get_jwt_identity())
+    data = request.get_json(silent=True) or {}
+
+    subject = data.get("subject", "").strip()
+    question = data.get("question", "").strip()
+    answer = data.get("answer", "").strip()
+
+    if not subject or not question or not answer:
+        return jsonify({
+            "msg": "Subject, question and answer are required"
+        }), 400
+
+    flashcard = Flashcard(
+        user_id=user_id,
+        subject=subject,
+        question=question,
+        answer=answer
+    )
+
+    try:
+        db.session.add(flashcard)
+        db.session.commit()
+
+        return jsonify({
+            "status": "success",
+            "message": "Flashcard created successfully",
+            "flashcard": {
+                "id": flashcard.id,
+                "subject": flashcard.subject,
+                "question": flashcard.question,
+                "answer": flashcard.answer,
+                "created_at": flashcard.created_at.isoformat()
+            }
+        }), 201
+
+    except Exception:
+        db.session.rollback()
+        return jsonify({
+            "msg": "Could not create flashcard"
+        }), 500
+
+
+# Logged-in users can view flashcards.
+# Students see all flashcards.
+# Teachers see their own flashcards.
+# Admins see all flashcards.
+
+@app.route("/api/flashcards", methods=["GET"])
+@jwt_required()
+def get_flashcards():
+    user_id = int(get_jwt_identity())
+    user = db.session.get(User, user_id)
+
+    if not user:
+        return jsonify({"msg": "User not found"}), 404
+
+    query = Flashcard.query
+
+    if user.role == "teacher":
+        query = query.filter_by(user_id=user_id)
+
+    flashcards = query.order_by(
+        Flashcard.created_at.desc()
+    ).all()
+
+    return jsonify({
+        "status": "success",
+        "total_flashcards": len(flashcards),
+        "flashcards": [
+            {
+                "id": card.id,
+                "subject": card.subject,
+                "question": card.question,
+                "answer": card.answer,
+                "created_at": card.created_at.isoformat()
+            }
+            for card in flashcards
+        ]
+    }), 200
+
+
+# Teachers can update their own flashcards.
+# Admins can update any flashcard.
+
+@app.route("/api/flashcards/<int:flashcard_id>", methods=["PUT"])
+@jwt_required()
+@roles_required("teacher", "admin")
+def update_flashcard(flashcard_id):
+    user_id = int(get_jwt_identity())
+    user = db.session.get(User, user_id)
+
+    flashcard = db.session.get(Flashcard, flashcard_id)
+
+    if not flashcard:
+        return jsonify({"msg": "Flashcard not found"}), 404
+
+    if user.role != "admin" and flashcard.user_id != user_id:
+        return jsonify({
+            "msg": "You can only update your own flashcards"
+        }), 403
+
+    data = request.get_json(silent=True) or {}
+
+    subject = data.get("subject")
+    question = data.get("question")
+    answer = data.get("answer")
+
+    if subject is not None:
+        subject = subject.strip()
+        if not subject:
+            return jsonify({"msg": "Subject cannot be empty"}), 400
+        flashcard.subject = subject
+
+    if question is not None:
+        question = question.strip()
+        if not question:
+            return jsonify({"msg": "Question cannot be empty"}), 400
+        flashcard.question = question
+
+    if answer is not None:
+        answer = answer.strip()
+        if not answer:
+            return jsonify({"msg": "Answer cannot be empty"}), 400
+        flashcard.answer = answer
+
+    try:
+        db.session.commit()
+
+        return jsonify({
+            "status": "success",
+            "message": "Flashcard updated successfully"
+        }), 200
+
+    except Exception:
+        db.session.rollback()
+        return jsonify({
+            "msg": "Could not update flashcard"
+        }), 500
+
+
+# Teachers can delete their own flashcards.
+# Admins can delete any flashcard.
+
+@app.route("/api/flashcards/<int:flashcard_id>", methods=["DELETE"])
+@jwt_required()
+@roles_required("teacher", "admin")
+def delete_flashcard(flashcard_id):
+    user_id = int(get_jwt_identity())
+    user = db.session.get(User, user_id)
+
+    flashcard = db.session.get(Flashcard, flashcard_id)
+
+    if not flashcard:
+        return jsonify({"msg": "Flashcard not found"}), 404
+
+    if user.role != "admin" and flashcard.user_id != user_id:
+        return jsonify({
+            "msg": "You can only delete your own flashcards"
+        }), 403
+
+    try:
+        db.session.delete(flashcard)
+        db.session.commit()
+
+        return jsonify({
+            "status": "success",
+            "message": "Flashcard deleted successfully"
+        }), 200
+
+    except Exception:
+        db.session.rollback()
+        return jsonify({
+            "msg": "Could not delete flashcard"
+        }), 500
+
+
+# -------------------- STUDENT PROGRESS API --------------------
+
+@app.route("/api/student/progress", methods=["GET"])
+@jwt_required()
+@roles_required("student")
+def student_progress():
+    user_id = int(get_jwt_identity())
+
+    try:
+        # Get all quiz attempts made by the logged-in student
+        attempts = (
+            db.session.query(QuizAttempt, Quiz)
+            .join(Quiz, QuizAttempt.quiz_id == Quiz.id)
+            .filter(QuizAttempt.user_id == user_id)
+            .order_by(QuizAttempt.attempted_at.desc())
+            .all()
+        )
+
+        total_attempts = len(attempts)
+
+        # Calculate percentage for each attempt
+        progress_data = []
+
+        for attempt, quiz in attempts:
+            percentage = (
+                round((attempt.score / attempt.total_questions) * 100, 2)
+                if attempt.total_questions > 0 else 0
+            )
+
+            progress_data.append({
+                "attempt_id": attempt.id,
+                "quiz_id": quiz.id,
+                "quiz_title": quiz.title,
+                "score": attempt.score,
+                "total_questions": attempt.total_questions,
+                "percentage": percentage,
+                "attempted_at": attempt.attempted_at.isoformat()
+            })
+
+        # Calculate overall statistics
+        percentages = [
+            item["percentage"] for item in progress_data
+        ]
+
+        average_score = (
+            round(sum(percentages) / total_attempts, 2)
+            if total_attempts > 0 else 0
+        )
+
+        best_score = max(percentages) if percentages else 0
+
+        # Latest five quiz attempts
+        recent_activity = progress_data[:5]
+
+        # Latest ten attempts, displayed oldest to newest
+        progress_history = list(reversed(progress_data[:10]))
+
+        return jsonify({
+            "status": "success",
+            "message": "Student progress loaded successfully",
+            "progress": {
+                "total_attempts": total_attempts,
+                "unique_quizzes_attempted": len({
+                    item["quiz_id"] for item in progress_data
+                }),
+                "average_score": average_score,
+                "best_score": best_score,
+                "recent_activity": recent_activity,
+                "progress_history": progress_history
+            }
+        }), 200
+
+    except Exception:
+        db.session.rollback()
+        return jsonify({
+            "status": "error",
+            "message": "Unable to load student progress"
+        }), 500
+
+
+
+# -------------------- ADMIN DASHBOARD API --------------------
+
+@app.route("/api/admin/dashboard", methods=["GET"])
+@jwt_required()
+@roles_required("admin")
+def admin_dashboard():
+    try:
+        total_users = User.query.count()
+        total_students = User.query.filter_by(role="student").count()
+        total_teachers = User.query.filter_by(role="teacher").count()
+        total_admins = User.query.filter_by(role="admin").count()
+        total_materials = StudyMaterial.query.count()
+        total_quizzes = Quiz.query.count()
+        total_attempts = QuizAttempt.query.count()
+
+        return jsonify({
+            "status": "success",
+            "message": "Admin dashboard data loaded successfully",
+            "statistics": {
+                "total_users": total_users,
+                "total_students": total_students,
+                "total_teachers": total_teachers,
+                "total_admins": total_admins,
+                "total_materials": total_materials,
+                "total_quizzes": total_quizzes,
+                "total_attempts": total_attempts
+            }
+        }), 200
+
+    except Exception:
+        db.session.rollback()
+        return jsonify({
+            "status": "error",
+            "message": "Unable to load admin dashboard"
+        }), 500
+
+
+# -------------------- ADMIN USER MANAGEMENT API --------------------
+
+@app.route("/api/admin/users", methods=["GET"])
+@jwt_required()
+@roles_required("admin")
+def admin_get_users():
+    try:
+        users = User.query.order_by(User.id.asc()).all()
+
+        return jsonify({
+            "status": "success",
+            "total_users": len(users),
+            "users": [
+                {
+                    "id": user.id,
+                    "name": user.name,
+                    "email": user.email,
+                    "role": user.role
+                }
+                for user in users
+            ]
+        }), 200
+
+    except Exception:
+        db.session.rollback()
+        return jsonify({
+            "status": "error",
+            "message": "Unable to load users"
+        }), 500
+
+
+# -------------------- ADMIN UPDATE USER ROLE API --------------------
+
+@app.route("/api/admin/users/<int:user_id>/role", methods=["PATCH"])
+@jwt_required()
+@roles_required("admin")
+def admin_update_user_role(user_id):
+    data = request.get_json(silent=True) or {}
+
+    role = data.get("role")
+
+    # Validate the requested role
+    if not isinstance(role, str):
+        return jsonify({"msg": "A valid role is required"}), 400
+
+    role = role.strip().lower()
+
+    if role not in ["student", "teacher"]:
+        return jsonify({
+            "msg": "Role must be either student or teacher"
+        }), 400
+
+    # Find the target user
+    user = db.session.get(User, user_id)
+
+    if not user:
+        return jsonify({"msg": "User not found"}), 404
+
+    # Protect admin accounts
+    if user.role == "admin":
+        return jsonify({
+            "msg": "Admin accounts cannot be modified"
+        }), 403
+
+    try:
+        user.role = role
+        db.session.commit()
+
+        return jsonify({
+            "status": "success",
+            "message": "User role updated successfully",
+            "user": {
+                "id": user.id,
+                "name": user.name,
+                "email": user.email,
+                "role": user.role
+            }
+        }), 200
+
+    except Exception:
+        db.session.rollback()
+        return jsonify({
+            "msg": "Could not update user role"
+        }), 500
 
 
 # -------------------- TEACHER STUDENT PERFORMANCE --------------------
