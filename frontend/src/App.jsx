@@ -1,5 +1,6 @@
 
 import StudentDashboard from "./components/StudentDashboard";
+import AIQuizGenerator from "./components/AIQuizGenerator";
 import { useEffect, useState } from "react";
 import axios from "axios";
 
@@ -708,6 +709,12 @@ function TeacherDashboard({ user, onLogout }) {
         </form>
       </div>
 
+      {/* AI QUIZ GENERATOR */}
+
+      <div style={styles.sectionCard}>
+        <AIQuizGenerator onQuizCreated={fetchQuizzes} />
+      </div>
+
       {/* MANAGE QUIZZES */}
 
       <div style={styles.sectionCard}>
@@ -1021,6 +1028,11 @@ function AdminDashboard({ user, onLogout }) {
   const [usersMessage, setUsersMessage] = useState("");
   const [editingRoles, setEditingRoles] = useState({});
   const [updatingUserId, setUpdatingUserId] = useState(null);
+  const [deletingUserId, setDeletingUserId] = useState(null);
+
+  // Search and filter states
+  const [searchTerm, setSearchTerm] = useState("");
+  const [roleFilter, setRoleFilter] = useState("all");
 
   const fetchDashboard = async () => {
     setLoading(true);
@@ -1059,9 +1071,13 @@ function AdminDashboard({ user, onLogout }) {
       });
 
       const loadedUsers = response.data.users || [];
+
       setUsers(loadedUsers);
+
       setEditingRoles(
-        Object.fromEntries(loadedUsers.map((item) => [item.id, item.role]))
+        Object.fromEntries(
+          loadedUsers.map((item) => [item.id, item.role])
+        )
       );
     } catch (err) {
       setUsersError(
@@ -1074,11 +1090,29 @@ function AdminDashboard({ user, onLogout }) {
     }
   };
 
+  // Search and role filtering
+  const filteredUsers = users.filter((item) => {
+    const search = searchTerm.trim().toLowerCase();
+
+    const matchesSearch =
+      item.name?.toLowerCase().includes(search) ||
+      item.email?.toLowerCase().includes(search);
+
+    const matchesRole =
+      roleFilter === "all" || item.role === roleFilter;
+
+    return matchesSearch && matchesRole;
+  });
+
   const updateUserRole = async (userId) => {
     const selectedRole = editingRoles[userId];
     const currentUser = users.find((item) => item.id === userId);
 
-    if (!currentUser || !selectedRole || selectedRole === currentUser.role) {
+    if (
+      !currentUser ||
+      !selectedRole ||
+      selectedRole === currentUser.role
+    ) {
       return;
     }
 
@@ -1098,16 +1132,24 @@ function AdminDashboard({ user, onLogout }) {
       );
 
       const updatedUser = response.data.user;
+
       setUsers((previous) =>
         previous.map((item) =>
-          item.id === userId ? { ...item, role: updatedUser.role } : item
+          item.id === userId
+            ? { ...item, role: updatedUser.role }
+            : item
         )
       );
+
       setEditingRoles((previous) => ({
         ...previous,
         [userId]: updatedUser.role,
       }));
-      setUsersMessage(response.data.message || "User role updated successfully.");
+
+      setUsersMessage(
+        response.data.message || "User role updated successfully."
+      );
+
       await fetchDashboard();
     } catch (err) {
       setUsersError(
@@ -1117,6 +1159,53 @@ function AdminDashboard({ user, onLogout }) {
       );
     } finally {
       setUpdatingUserId(null);
+    }
+  };
+
+  // -------------------- DELETE USER --------------------
+
+  const deleteUser = async (targetUser) => {
+    if (
+      !targetUser ||
+      targetUser.role === "admin" ||
+      Number(targetUser.id) === Number(user.id)
+    ) {
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Permanently delete ${targetUser.name} (${targetUser.email})? This will also delete their related study materials, notes, flashcards, quizzes, and associated quiz attempts. This action cannot be undone.`
+    );
+
+    if (!confirmed) return;
+
+    setDeletingUserId(targetUser.id);
+    setUsersError("");
+    setUsersMessage("");
+
+    try {
+      const response = await axios.delete(
+        `${API_URL}/api/admin/users/${targetUser.id}`,
+        {
+          headers: {
+            Authorization: `Bearer ${sessionStorage.getItem("access_token")}`,
+          },
+        }
+      );
+
+      setUsersMessage(
+        response.data.message || "User deleted successfully."
+      );
+
+      await Promise.all([fetchUsers(), fetchDashboard()]);
+    } catch (err) {
+      setUsersError(
+        err.response?.data?.msg ||
+          err.response?.data?.message ||
+          "Could not delete user."
+      );
+    } finally {
+      setDeletingUserId(null);
     }
   };
 
@@ -1156,6 +1245,8 @@ function AdminDashboard({ user, onLogout }) {
         </p>
       </div>
 
+      {/* SYSTEM STATISTICS */}
+
       <div style={styles.adminSectionHeader}>
         <div>
           <h2 style={styles.sectionTitle}>System Statistics</h2>
@@ -1188,7 +1279,9 @@ function AdminDashboard({ user, onLogout }) {
                   background: card.color,
                 }}
               />
+
               <p style={styles.adminStatLabel}>{card.label}</p>
+
               <h2 style={styles.adminStatValue}>
                 {card.value ?? 0}
               </h2>
@@ -1203,8 +1296,9 @@ function AdminDashboard({ user, onLogout }) {
         <div style={styles.adminSectionHeader}>
           <div>
             <h2 style={styles.sectionTitle}>User Management</h2>
+
             <p style={styles.sectionDescription}>
-              View users and change their roles between Student and Teacher.
+              Search users, filter by role, update roles, and delete user accounts.
             </p>
           </div>
 
@@ -1218,13 +1312,83 @@ function AdminDashboard({ user, onLogout }) {
           </button>
         </div>
 
-        {usersError && <p style={styles.errorMessage}>{usersError}</p>}
-        {usersMessage && <p style={styles.successMessage}>{usersMessage}</p>}
+        {usersError && (
+          <p style={styles.errorMessage}>{usersError}</p>
+        )}
+
+        {usersMessage && (
+          <p style={styles.successMessage}>{usersMessage}</p>
+        )}
+
+        {/* SEARCH AND FILTER */}
+
+        <div
+          style={{
+            display: "flex",
+            gap: "12px",
+            flexWrap: "wrap",
+            marginBottom: "20px",
+          }}
+        >
+          <input
+            type="text"
+            placeholder="Search by name or email..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            style={{
+              flex: 1,
+              minWidth: "220px",
+              padding: "12px",
+              border: "1px solid #cbd5e1",
+              borderRadius: "7px",
+              fontSize: "14px",
+              boxSizing: "border-box",
+            }}
+          />
+
+          <select
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value)}
+            style={{
+              minWidth: "160px",
+              padding: "12px",
+              border: "1px solid #cbd5e1",
+              borderRadius: "7px",
+              background: "#ffffff",
+              color: "#334155",
+              fontSize: "14px",
+            }}
+          >
+            <option value="all">All Roles</option>
+            <option value="student">Students</option>
+            <option value="teacher">Teachers</option>
+            <option value="admin">Admins</option>
+          </select>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSearchTerm("");
+              setRoleFilter("all");
+            }}
+            style={styles.addQuestionButton}
+          >
+            Clear Filters
+          </button>
+        </div>
+
+        <p style={{ color: "#64748b", fontSize: "14px" }}>
+          Showing {filteredUsers.length} of {users.length} users
+        </p>
 
         {loadingUsers && users.length === 0 ? (
           <p style={styles.emptyMessage}>Loading users...</p>
         ) : users.length === 0 ? (
           <p style={styles.emptyMessage}>No users found.</p>
+        ) : filteredUsers.length === 0 ? (
+          <p style={styles.emptyMessage}>
+            No users match your search or selected role.
+          </p>
         ) : (
           <div style={styles.performanceWrapper}>
             <table style={styles.performanceTable}>
@@ -1235,21 +1399,26 @@ function AdminDashboard({ user, onLogout }) {
                   <th style={styles.performanceTh}>Email</th>
                   <th style={styles.performanceTh}>Current Role</th>
                   <th style={styles.performanceTh}>Change Role</th>
-                  <th style={styles.performanceTh}>Action</th>
+                  <th style={styles.performanceTh}>Update Role</th>
+                  <th style={styles.performanceTh}>Delete User</th>
                 </tr>
               </thead>
 
               <tbody>
-                {users.map((item) => (
+                {filteredUsers.map((item) => (
                   <tr key={item.id}>
                     <td style={styles.performanceTd}>{item.id}</td>
+
                     <td style={styles.performanceTd}>{item.name}</td>
+
                     <td style={styles.performanceTd}>{item.email}</td>
+
                     <td style={styles.performanceTd}>
                       <span style={{ textTransform: "capitalize" }}>
                         {item.role}
                       </span>
                     </td>
+
                     <td style={styles.performanceTd}>
                       {item.role === "admin" ? (
                         <span>Admin account protected</span>
@@ -1275,6 +1444,7 @@ function AdminDashboard({ user, onLogout }) {
                         </select>
                       )}
                     </td>
+
                     <td style={styles.performanceTd}>
                       {item.role === "admin" ? (
                         <span>-</span>
@@ -1307,6 +1477,35 @@ function AdminDashboard({ user, onLogout }) {
                         </button>
                       )}
                     </td>
+
+                    <td style={styles.performanceTd}>
+                      {item.role === "admin" ? (
+                        <span>Protected</span>
+                      ) : Number(item.id) === Number(user.id) ? (
+                        <span>Your account</span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => deleteUser(item)}
+                          disabled={deletingUserId === item.id}
+                          style={{
+                            background: "#dc2626",
+                            color: "#ffffff",
+                            padding: "9px 13px",
+                            border: "none",
+                            borderRadius: "6px",
+                            cursor:
+                              deletingUserId === item.id
+                                ? "not-allowed"
+                                : "pointer",
+                            opacity: deletingUserId === item.id ? 0.6 : 1,
+                            fontWeight: "600",
+                          }}
+                        >
+                          {deletingUserId === item.id ? "Deleting..." : "Delete"}
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -1314,6 +1513,8 @@ function AdminDashboard({ user, onLogout }) {
           </div>
         )}
       </div>
+
+      {/* ADMIN PROFILE */}
 
       <div style={styles.profileCard}>
         <h3>Admin Profile</h3>

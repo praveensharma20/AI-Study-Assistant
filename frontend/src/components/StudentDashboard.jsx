@@ -1,4 +1,5 @@
-
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { useEffect, useState } from "react";
 import axios from "axios";
 import {
@@ -24,7 +25,10 @@ import {
   Eye,
   EyeOff,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  MessageCircle,
+  Send,
+  Sparkles
 } from "lucide-react";
 
 const API_URL = "http://127.0.0.1:5000";
@@ -36,12 +40,24 @@ function StudentDashboard({ user, onLogout }) {
   const [materials, setMaterials] = useState([]);
   const [materialsLoading, setMaterialsLoading] = useState(false);
 
+  // AI PDF Summarizer
+  const [selectedMaterialId, setSelectedMaterialId] = useState("");
+  const [pdfSummary, setPdfSummary] = useState("");
+  const [summaryMaterial, setSummaryMaterial] = useState(null);
+  const [summaryLoading, setSummaryLoading] = useState(false);
+
   // Notes
   const [notes, setNotes] = useState([]);
   const [noteTitle, setNoteTitle] = useState("");
   const [noteContent, setNoteContent] = useState("");
   const [editingNoteId, setEditingNoteId] = useState(null);
   const [notesLoading, setNotesLoading] = useState(false);
+
+  // AI Notes Summarizer
+  const [selectedNoteId, setSelectedNoteId] = useState("");
+  const [noteSummary, setNoteSummary] = useState("");
+  const [summaryNote, setSummaryNote] = useState(null);
+  const [noteSummaryLoading, setNoteSummaryLoading] = useState(false);
 
   // Quizzes
   const [quizzes, setQuizzes] = useState([]);
@@ -63,6 +79,11 @@ function StudentDashboard({ user, onLogout }) {
   const [currentFlashcardIndex, setCurrentFlashcardIndex] = useState(0);
   const [showFlashcardAnswer, setShowFlashcardAnswer] = useState(false);
 
+  // AI Doubt Solver
+  const [aiQuestion, setAiQuestion] = useState("");
+  const [aiMessages, setAiMessages] = useState([]);
+  const [aiLoading, setAiLoading] = useState(false);
+
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -78,6 +99,9 @@ function StudentDashboard({ user, onLogout }) {
     { name: "Dashboard", icon: LayoutDashboard },
     { name: "Study Materials", icon: BookOpen },
     { name: "My Notes", icon: NotebookPen },
+    { name: "AI Doubt Solver", icon: MessageCircle },
+    { name: "AI PDF Summarizer", icon: FileText },
+    { name: "AI Notes Summarizer", icon: NotebookPen },
     { name: "Quizzes", icon: Brain },
     { name: "Flashcards", icon: Layers },
     { name: "My Progress", icon: TrendingUp },
@@ -85,11 +109,17 @@ function StudentDashboard({ user, onLogout }) {
   ];
 
   useEffect(() => {
-    if (activePage === "Study Materials") {
+    if (
+      activePage === "Study Materials" ||
+      activePage === "AI PDF Summarizer"
+    ) {
       fetchMaterials();
     }
 
-    if (activePage === "My Notes") {
+    if (
+      activePage === "My Notes" ||
+      activePage === "AI Notes Summarizer"
+    ) {
       fetchNotes();
     }
 
@@ -160,6 +190,49 @@ function StudentDashboard({ user, onLogout }) {
     }
   };
 
+  // ---------------- AI PDF SUMMARIZER ----------------
+
+  const generatePdfSummary = async () => {
+    if (!selectedMaterialId) {
+      setError("Please select a PDF first.");
+      return;
+    }
+
+    try {
+      setError("");
+      setMessage("");
+      setPdfSummary("");
+      setSummaryMaterial(null);
+      setSummaryLoading(true);
+
+      const response = await axios.post(
+        `${API_URL}/api/ai/summarize/${selectedMaterialId}`,
+        {},
+        authConfig
+      );
+
+      setPdfSummary(response.data.summary || "");
+      setSummaryMaterial(response.data.material || null);
+      setMessage("PDF summary generated successfully.");
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        err.response?.data?.msg ||
+        "Unable to summarize this PDF. Please try again."
+      );
+    } finally {
+      setSummaryLoading(false);
+    }
+  };
+
+  const handleMaterialSelection = (e) => {
+    setSelectedMaterialId(e.target.value);
+    setPdfSummary("");
+    setSummaryMaterial(null);
+    setMessage("");
+    setError("");
+  };
+
   // ---------------- MY NOTES ----------------
 
   const fetchNotes = async () => {
@@ -182,6 +255,47 @@ function StudentDashboard({ user, onLogout }) {
     } finally {
       setNotesLoading(false);
     }
+  };
+
+  const generateNoteSummary = async () => {
+    if (!selectedNoteId) {
+      setError("Please select a note first.");
+      return;
+    }
+
+    try {
+      setError("");
+      setMessage("");
+      setNoteSummary("");
+      setSummaryNote(null);
+      setNoteSummaryLoading(true);
+
+      const response = await axios.post(
+        `${API_URL}/api/ai/summarize-note/${selectedNoteId}`,
+        {},
+        authConfig
+      );
+
+      setNoteSummary(response.data.summary || "");
+      setSummaryNote(response.data.note || null);
+      setMessage("Note summary generated successfully.");
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        err.response?.data?.msg ||
+        "Unable to summarize this note. Please try again."
+      );
+    } finally {
+      setNoteSummaryLoading(false);
+    }
+  };
+
+  const handleNoteSelection = (e) => {
+    setSelectedNoteId(e.target.value);
+    setNoteSummary("");
+    setSummaryNote(null);
+    setMessage("");
+    setError("");
   };
 
   const saveNote = async (e) => {
@@ -383,6 +497,58 @@ function StudentDashboard({ user, onLogout }) {
     setError("");
   };
 
+  // ---------------- AI DOUBT SOLVER ----------------
+
+  const askAiQuestion = async (e) => {
+    e.preventDefault();
+
+    const question = aiQuestion.trim();
+    if (!question || aiLoading) return;
+
+    setError("");
+    setMessage("");
+    setAiQuestion("");
+    setAiMessages((previous) => [
+      ...previous,
+      { role: "user", content: question }
+    ]);
+    setAiLoading(true);
+
+    try {
+      const response = await axios.post(
+        `${API_URL}/api/ai/ask`,
+        { question },
+        authConfig
+      );
+
+      setAiMessages((previous) => [
+        ...previous,
+        {
+          role: "assistant",
+          content: response.data.answer || "No answer was returned."
+        }
+      ]);
+    } catch (err) {
+      const errorMessage =
+        err.response?.data?.message ||
+        err.response?.data?.msg ||
+        "Unable to get an AI response. Please try again.";
+
+      setAiMessages((previous) => [
+        ...previous,
+        { role: "assistant", content: errorMessage, isError: true }
+      ]);
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const clearAiChat = () => {
+    setAiMessages([]);
+    setAiQuestion("");
+    setError("");
+  };
+
   // ---------------- STUDENT PROGRESS ----------------
 
   const fetchStudentProgress = async () => {
@@ -580,6 +746,705 @@ function StudentDashboard({ user, onLogout }) {
                 </div>
               ))
             )}
+          </>
+        );
+
+      // ---------------- AI PDF SUMMARIZER PAGE ----------------
+
+      case "AI PDF Summarizer":
+        return (
+          <>
+            <div style={styles.aiHeader}>
+              <div>
+                <h2>AI PDF Summarizer</h2>
+                <p>
+                  Select a study material PDF and generate an easy-to-understand summary.
+                </p>
+              </div>
+
+              <FileText size={35} color="#2563eb" />
+            </div>
+
+            <div style={styles.summaryCard}>
+              <div style={styles.summaryHeader}>
+                <Sparkles size={30} color="#7c3aed" />
+
+                <div>
+                  <h3>Generate PDF Summary</h3>
+                  <p>
+                    AI will read your selected PDF and prepare a summary.
+                  </p>
+                </div>
+              </div>
+
+              <label style={styles.summaryLabel}>
+                Select Study Material
+              </label>
+
+              <select
+                value={selectedMaterialId}
+                onChange={handleMaterialSelection}
+                style={styles.textInput}
+                disabled={materialsLoading || summaryLoading}
+              >
+                <option value="">-- Select a PDF --</option>
+
+                {materials.map((material) => (
+                  <option key={material.id} value={material.id}>
+                    {material.filename}
+                  </option>
+                ))}
+              </select>
+
+              {materialsLoading && (
+                <p style={styles.summaryHint}>
+                  Loading available study materials...
+                </p>
+              )}
+
+              {!materialsLoading && materials.length === 0 && (
+                <p style={styles.summaryHint}>
+                  No PDFs are available. Ask your teacher to upload study materials first.
+                </p>
+              )}
+
+              <div style={styles.summaryActions}>
+                <button
+                  type="button"
+                  style={styles.primaryButton}
+                  onClick={generatePdfSummary}
+                  disabled={
+                    summaryLoading ||
+                    materialsLoading ||
+                    !selectedMaterialId
+                  }
+                >
+                  <Sparkles size={18} />
+                  {summaryLoading ? "Generating Summary..." : "Generate Summary"}
+                </button>
+
+                <button
+                  type="button"
+                  style={styles.cancelButton}
+                  onClick={fetchMaterials}
+                  disabled={materialsLoading || summaryLoading}
+                >
+                  {materialsLoading ? "Refreshing..." : "Refresh PDFs"}
+                </button>
+              </div>
+
+              {summaryLoading && (
+                <div style={styles.summaryLoading}>
+                  <Sparkles size={25} color="#7c3aed" />
+                  <h3>Generating your summary...</h3>
+                  <p>
+                    Please wait. The AI is reading and summarizing your PDF.
+                    This may take some time for larger documents.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {pdfSummary && (
+              <div style={styles.summaryResultCard}>
+                <div style={styles.summaryResultHeader}>
+                  <div>
+                    <h3>Generated Summary</h3>
+
+                    {summaryMaterial && (
+                      <div style={styles.summaryFileInfo}>
+                        <FileText size={17} />
+                        <span>{summaryMaterial.filename}</span>
+
+                        {summaryMaterial.total_pages && (
+                          <span>
+                            ({summaryMaterial.total_pages} pages)
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <Sparkles size={25} color="#7c3aed" />
+                </div>
+
+                <div style={styles.summaryContent}>
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
+                    components={{
+                      h1: ({ node, ...props }) => (
+                        <h1
+                          style={{
+                            fontSize: "25px",
+                            margin: "18px 0 12px",
+                            lineHeight: "1.3"
+                          }}
+                          {...props}
+                        />
+                      ),
+                      h2: ({ node, ...props }) => (
+                        <h2
+                          style={{
+                            fontSize: "21px",
+                            margin: "18px 0 10px",
+                            lineHeight: "1.4"
+                          }}
+                          {...props}
+                        />
+                      ),
+                      h3: ({ node, ...props }) => (
+                        <h3
+                          style={{
+                            fontSize: "18px",
+                            margin: "15px 0 8px",
+                            lineHeight: "1.4"
+                          }}
+                          {...props}
+                        />
+                      ),
+                      p: ({ node, ...props }) => (
+                        <p
+                          style={{
+                            margin: "10px 0",
+                            lineHeight: "1.8"
+                          }}
+                          {...props}
+                        />
+                      ),
+                      ul: ({ node, ...props }) => (
+                        <ul
+                          style={{
+                            paddingLeft: "25px",
+                            margin: "12px 0"
+                          }}
+                          {...props}
+                        />
+                      ),
+                      ol: ({ node, ...props }) => (
+                        <ol
+                          style={{
+                            paddingLeft: "25px",
+                            margin: "12px 0"
+                          }}
+                          {...props}
+                        />
+                      ),
+                      li: ({ node, ...props }) => (
+                        <li
+                          style={{
+                            margin: "7px 0",
+                            lineHeight: "1.7"
+                          }}
+                          {...props}
+                        />
+                      ),
+                      blockquote: ({ node, ...props }) => (
+                        <blockquote
+                          style={{
+                            borderLeft: "4px solid #7c3aed",
+                            paddingLeft: "15px",
+                            margin: "14px 0",
+                            color: "#475569"
+                          }}
+                          {...props}
+                        />
+                      ),
+                      table: ({ node, ...props }) => (
+                        <div
+                          style={{
+                            overflowX: "auto",
+                            margin: "15px 0"
+                          }}
+                        >
+                          <table
+                            style={{
+                              width: "100%",
+                              borderCollapse: "collapse",
+                              fontSize: "14px"
+                            }}
+                            {...props}
+                          />
+                        </div>
+                      ),
+                      th: ({ node, ...props }) => (
+                        <th
+                          style={{
+                            border: "1px solid #cbd5e1",
+                            padding: "10px",
+                            background: "#f1f5f9",
+                            textAlign: "left"
+                          }}
+                          {...props}
+                        />
+                      ),
+                      td: ({ node, ...props }) => (
+                        <td
+                          style={{
+                            border: "1px solid #cbd5e1",
+                            padding: "10px",
+                            textAlign: "left"
+                          }}
+                          {...props}
+                        />
+                      ),
+                      pre: ({ node, ...props }) => (
+                        <pre
+                          style={{
+                            background: "#1e293b",
+                            color: "#f8fafc",
+                            padding: "15px",
+                            borderRadius: "9px",
+                            overflowX: "auto",
+                            fontSize: "13px",
+                            lineHeight: "1.6",
+                            margin: "12px 0"
+                          }}
+                          {...props}
+                        />
+                      ),
+                      code: ({ node, className, children, ...props }) => {
+                        const isBlockCode = Boolean(className);
+
+                        return (
+                          <code
+                            className={className}
+                            style={
+                              isBlockCode
+                                ? {
+                                    color: "#f8fafc",
+                                    fontSize: "13px",
+                                    fontFamily: "Consolas, monospace"
+                                  }
+                                : {
+                                    background: "#e2e8f0",
+                                    color: "#334155",
+                                    padding: "2px 5px",
+                                    borderRadius: "4px",
+                                    fontSize: "0.92em",
+                                    fontFamily: "Consolas, monospace"
+                                  }
+                            }
+                            {...props}
+                          >
+                            {children}
+                          </code>
+                        );
+                      },
+                      hr: ({ node, ...props }) => (
+                        <hr
+                          style={{
+                            border: "none",
+                            borderTop: "1px solid #e2e8f0",
+                            margin: "18px 0"
+                          }}
+                          {...props}
+                        />
+                      )
+                    }}
+                  >
+                    {pdfSummary}
+                  </ReactMarkdown>
+                </div>
+              </div>
+            )}
+          </>
+        );
+
+      // ---------------- AI NOTES SUMMARIZER PAGE ----------------
+
+      case "AI Notes Summarizer":
+        return (
+          <>
+            <div style={styles.aiHeader}>
+              <div>
+                <h2>AI Notes Summarizer</h2>
+                <p>Choose one of your saved notes and generate a clear, easy-to-understand summary.</p>
+              </div>
+              <Sparkles size={35} color="#7c3aed" />
+            </div>
+
+            <div style={styles.summaryCard}>
+              <div style={styles.summaryHeader}>
+                <NotebookPen size={30} color="#7c3aed" />
+                <div>
+                  <h3>Generate Notes Summary</h3>
+                  <p>AI will summarize the content of your selected note.</p>
+                </div>
+              </div>
+
+              <label style={styles.summaryLabel}>Select Your Note</label>
+              <select
+                value={selectedNoteId}
+                onChange={handleNoteSelection}
+                style={styles.textInput}
+                disabled={notesLoading || noteSummaryLoading}
+              >
+                <option value="">-- Select a saved note --</option>
+                {notes.map((note) => (
+                  <option key={note.id} value={note.id}>
+                    {note.title}
+                  </option>
+                ))}
+              </select>
+
+              {notesLoading && (
+                <p style={styles.summaryHint}>Loading your saved notes...</p>
+              )}
+
+              {!notesLoading && notes.length === 0 && (
+                <p style={styles.summaryHint}>You have no saved notes yet. Create a note in My Notes first.</p>
+              )}
+
+              <div style={styles.summaryActions}>
+                <button
+                  type="button"
+                  style={styles.primaryButton}
+                  onClick={generateNoteSummary}
+                  disabled={notesLoading || noteSummaryLoading || !selectedNoteId}
+                >
+                  <Sparkles size={18} />
+                  {noteSummaryLoading ? "Generating Summary..." : "Generate Summary"}
+                </button>
+
+                <button
+                  type="button"
+                  style={styles.cancelButton}
+                  onClick={fetchNotes}
+                  disabled={notesLoading || noteSummaryLoading}
+                >
+                  {notesLoading ? "Refreshing..." : "Refresh Notes"}
+                </button>
+              </div>
+
+              {noteSummaryLoading && (
+                <div style={styles.summaryLoading}>
+                  <Sparkles size={25} color="#7c3aed" />
+                  <h3>Generating your note summary...</h3>
+                  <p>Please wait while AI reads and summarizes your saved note.</p>
+                </div>
+              )}
+            </div>
+
+            {noteSummary && (
+              <div style={styles.summaryResultCard}>
+                <div style={styles.summaryResultHeader}>
+                  <div>
+                    <h3>Generated Summary</h3>
+                    {summaryNote && (
+                      <div style={styles.summaryFileInfo}>
+                        <NotebookPen size={17} />
+                        <span>{summaryNote.title}</span>
+                      </div>
+                    )}
+                  </div>
+                  <Sparkles size={25} color="#7c3aed" />
+                </div>
+
+                <div style={styles.summaryContent}>
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                    {noteSummary}
+                  </ReactMarkdown>
+                </div>
+              </div>
+            )}
+          </>
+        );
+
+      case "AI Doubt Solver":
+        return (
+          <>
+            <div style={styles.aiHeader}>
+              <div>
+                <h2>AI Doubt Solver</h2>
+                <p>Ask questions and get simple, step-by-step explanations.</p>
+              </div>
+              <Sparkles size={34} color="#7c3aed" />
+            </div>
+
+            <div style={styles.aiChatCard}>
+              <div style={styles.aiChatToolbar}>
+                <div style={styles.aiAssistantTitle}>
+                  <div style={styles.aiAvatar}>
+                    <Sparkles size={20} />
+                  </div>
+                  <div>
+                    <strong>Study Assistant AI</strong>
+                    <small style={styles.aiOnlineText}>Powered by Groq</small>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  style={styles.clearChatButton}
+                  onClick={clearAiChat}
+                  disabled={aiLoading || aiMessages.length === 0}
+                >
+                  Clear Chat
+                </button>
+              </div>
+
+              <div style={styles.aiMessages}>
+                {aiMessages.length === 0 ? (
+                  <div style={styles.aiWelcome}>
+                    <Sparkles size={38} color="#7c3aed" />
+                    <h3>How can I help you study today?</h3>
+                    <p>Ask about programming, mathematics, science, or any topic you are learning.</p>
+                    <div style={styles.aiSuggestions}>
+                      <button
+                        type="button"
+                        style={styles.aiSuggestionButton}
+                        onClick={() => setAiQuestion("Explain Python variables with an example.")}
+                      >
+                        Explain Python variables
+                      </button>
+                      <button
+                        type="button"
+                        style={styles.aiSuggestionButton}
+                        onClick={() => setAiQuestion("What is object-oriented programming?")}
+                      >
+                        What is OOP?
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  aiMessages.map((chat, index) => (
+                    <div
+                      key={index}
+                      style={{
+                        ...styles.aiMessageRow,
+                        ...(chat.role === "user" ? styles.aiUserRow : styles.aiAssistantRow)
+                      }}
+                    >
+                      <div
+                        style={{
+                          ...styles.aiMessageBubble,
+                          ...(chat.role === "user" ? styles.aiUserBubble : styles.aiAssistantBubble),
+                          ...(chat.isError ? styles.aiErrorBubble : {})
+                        }}
+                      >
+                        <strong style={styles.aiMessageLabel}>
+                          {chat.role === "user" ? "You" : "Study Assistant AI"}
+                        </strong>
+
+                        {chat.role === "assistant" && !chat.isError ? (
+                          <div style={styles.aiMessageText}>
+                            <ReactMarkdown
+                              remarkPlugins={[remarkGfm]}
+                              components={{
+                                h1: ({ node, ...props }) => (
+                                  <h1
+                                    style={{
+                                      fontSize: "23px",
+                                      margin: "16px 0 10px",
+                                      lineHeight: "1.3"
+                                    }}
+                                    {...props}
+                                  />
+                                ),
+                                h2: ({ node, ...props }) => (
+                                  <h2
+                                    style={{
+                                      fontSize: "20px",
+                                      margin: "15px 0 9px",
+                                      lineHeight: "1.3"
+                                    }}
+                                    {...props}
+                                  />
+                                ),
+                                h3: ({ node, ...props }) => (
+                                  <h3
+                                    style={{
+                                      fontSize: "17px",
+                                      margin: "13px 0 8px",
+                                      lineHeight: "1.4"
+                                    }}
+                                    {...props}
+                                  />
+                                ),
+                                p: ({ node, ...props }) => (
+                                  <p
+                                    style={{
+                                      margin: "9px 0",
+                                      lineHeight: "1.7"
+                                    }}
+                                    {...props}
+                                  />
+                                ),
+                                ul: ({ node, ...props }) => (
+                                  <ul
+                                    style={{
+                                      paddingLeft: "24px",
+                                      margin: "10px 0"
+                                    }}
+                                    {...props}
+                                  />
+                                ),
+                                ol: ({ node, ...props }) => (
+                                  <ol
+                                    style={{
+                                      paddingLeft: "24px",
+                                      margin: "10px 0"
+                                    }}
+                                    {...props}
+                                  />
+                                ),
+                                li: ({ node, ...props }) => (
+                                  <li
+                                    style={{
+                                      margin: "6px 0",
+                                      lineHeight: "1.6"
+                                    }}
+                                    {...props}
+                                  />
+                                ),
+                                blockquote: ({ node, ...props }) => (
+                                  <blockquote
+                                    style={{
+                                      borderLeft: "4px solid #7c3aed",
+                                      paddingLeft: "14px",
+                                      margin: "12px 0",
+                                      color: "#475569"
+                                    }}
+                                    {...props}
+                                  />
+                                ),
+                                table: ({ node, ...props }) => (
+                                  <div
+                                    style={{
+                                      overflowX: "auto",
+                                      margin: "14px 0"
+                                    }}
+                                  >
+                                    <table
+                                      style={{
+                                        width: "100%",
+                                        borderCollapse: "collapse",
+                                        fontSize: "14px"
+                                      }}
+                                      {...props}
+                                    />
+                                  </div>
+                                ),
+                                th: ({ node, ...props }) => (
+                                  <th
+                                    style={{
+                                      border: "1px solid #cbd5e1",
+                                      padding: "10px",
+                                      background: "#f1f5f9",
+                                      textAlign: "left"
+                                    }}
+                                    {...props}
+                                  />
+                                ),
+                                td: ({ node, ...props }) => (
+                                  <td
+                                    style={{
+                                      border: "1px solid #cbd5e1",
+                                      padding: "10px",
+                                      textAlign: "left"
+                                    }}
+                                    {...props}
+                                  />
+                                ),
+                                pre: ({ node, ...props }) => (
+                                  <pre
+                                    style={{
+                                      background: "#1e293b",
+                                      color: "#f8fafc",
+                                      padding: "15px",
+                                      borderRadius: "9px",
+                                      overflowX: "auto",
+                                      fontSize: "13px",
+                                      lineHeight: "1.6",
+                                      margin: "12px 0"
+                                    }}
+                                    {...props}
+                                  />
+                                ),
+                                code: ({ node, className, children, ...props }) => {
+                                  const isBlockCode = Boolean(className);
+
+                                  return (
+                                    <code
+                                      className={className}
+                                      style={
+                                        isBlockCode
+                                          ? {
+                                              color: "#f8fafc",
+                                              fontSize: "13px",
+                                              fontFamily: "Consolas, monospace"
+                                            }
+                                          : {
+                                              background: "#e2e8f0",
+                                              color: "#334155",
+                                              padding: "2px 5px",
+                                              borderRadius: "4px",
+                                              fontSize: "0.92em",
+                                              fontFamily: "Consolas, monospace"
+                                            }
+                                      }
+                                      {...props}
+                                    >
+                                      {children}
+                                    </code>
+                                  );
+                                },
+                                hr: ({ node, ...props }) => (
+                                  <hr
+                                    style={{
+                                      border: "none",
+                                      borderTop: "1px solid #e2e8f0",
+                                      margin: "16px 0"
+                                    }}
+                                    {...props}
+                                  />
+                                )
+                              }}
+                            >
+                              {chat.content}
+                            </ReactMarkdown>
+                          </div>
+                        ) : (
+                          <p style={styles.aiMessageText}>{chat.content}</p>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                )}
+
+                {aiLoading && (
+                  <div style={{ ...styles.aiMessageRow, ...styles.aiAssistantRow }}>
+                    <div style={{ ...styles.aiMessageBubble, ...styles.aiAssistantBubble }}>
+                      <strong style={styles.aiMessageLabel}>Study Assistant AI</strong>
+                      <p style={styles.aiMessageText}>Thinking... Please wait.</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <form onSubmit={askAiQuestion} style={styles.aiInputForm}>
+                <textarea
+                  value={aiQuestion}
+                  onChange={(e) => setAiQuestion(e.target.value)}
+                  placeholder="Type your question here..."
+                  rows={2}
+                  maxLength={4000}
+                  style={styles.aiQuestionInput}
+                  disabled={aiLoading}
+                />
+                <button
+                  type="submit"
+                  style={styles.aiSendButton}
+                  disabled={aiLoading || !aiQuestion.trim()}
+                >
+                  <Send size={18} />
+                  {aiLoading ? "Sending..." : "Ask AI"}
+                </button>
+              </form>
+              <small style={styles.aiDisclaimer}>
+                AI responses may contain mistakes. Verify important information with your study materials.
+              </small>
+            </div>
           </>
         );
 
@@ -1680,6 +2545,275 @@ const styles = {
     marginTop: "20px"
   },
 
+  // AI PDF Summarizer styles
+
+  summaryCard: {
+    background: "#ffffff",
+    border: "1px solid #e2e8f0",
+    borderRadius: "14px",
+    padding: "28px",
+    marginTop: "25px",
+    marginBottom: "30px"
+  },
+
+  summaryHeader: {
+    display: "flex",
+    alignItems: "center",
+    gap: "15px",
+    marginBottom: "25px"
+  },
+
+  summaryLabel: {
+    display: "block",
+    fontWeight: "bold",
+    marginBottom: "10px",
+    color: "#334155"
+  },
+
+  summaryHint: {
+    color: "#64748b",
+    fontSize: "14px",
+    margin: "10px 0 18px"
+  },
+
+  summaryActions: {
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+    flexWrap: "wrap",
+    marginTop: "20px"
+  },
+
+  summaryLoading: {
+    background: "#f5f3ff",
+    border: "1px solid #ddd6fe",
+    borderRadius: "10px",
+    padding: "22px",
+    marginTop: "25px",
+    textAlign: "center",
+    color: "#5b21b6"
+  },
+
+  summaryResultCard: {
+    background: "#ffffff",
+    border: "1px solid #e2e8f0",
+    borderRadius: "14px",
+    marginTop: "25px",
+    overflow: "hidden"
+  },
+
+  summaryResultHeader: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "15px",
+    padding: "20px 25px",
+    borderBottom: "1px solid #e2e8f0",
+    background: "#fafaff"
+  },
+
+  summaryFileInfo: {
+    display: "flex",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: "8px",
+    color: "#64748b",
+    fontSize: "13px",
+    marginTop: "8px"
+  },
+
+  summaryContent: {
+    padding: "25px",
+    lineHeight: "1.8",
+    overflowWrap: "anywhere"
+  },
+
+  // AI Doubt Solver styles
+
+  aiHeader: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "15px"
+  },
+
+  aiChatCard: {
+    background: "#ffffff",
+    border: "1px solid #e2e8f0",
+    borderRadius: "14px",
+    marginTop: "24px",
+    overflow: "hidden"
+  },
+
+  aiChatToolbar: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "15px",
+    padding: "18px 22px",
+    borderBottom: "1px solid #e2e8f0"
+  },
+
+  aiAssistantTitle: {
+    display: "flex",
+    alignItems: "center",
+    gap: "12px"
+  },
+
+  aiAvatar: {
+    width: "42px",
+    height: "42px",
+    borderRadius: "50%",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    background: "#f3e8ff",
+    color: "#7c3aed"
+  },
+
+  aiOnlineText: {
+    display: "block",
+    color: "#64748b",
+    fontSize: "12px",
+    marginTop: "4px"
+  },
+
+  clearChatButton: {
+    padding: "9px 13px",
+    border: "1px solid #cbd5e1",
+    borderRadius: "7px",
+    background: "#ffffff",
+    color: "#475569",
+    cursor: "pointer"
+  },
+
+  aiMessages: {
+    minHeight: "340px",
+    maxHeight: "520px",
+    overflowY: "auto",
+    padding: "24px",
+    background: "#f8fafc"
+  },
+
+  aiWelcome: {
+    minHeight: "290px",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    textAlign: "center",
+    color: "#475569"
+  },
+
+  aiSuggestions: {
+    display: "flex",
+    justifyContent: "center",
+    flexWrap: "wrap",
+    gap: "10px",
+    marginTop: "15px"
+  },
+
+  aiSuggestionButton: {
+    padding: "10px 13px",
+    border: "1px solid #ddd6fe",
+    borderRadius: "20px",
+    background: "#ffffff",
+    color: "#6d28d9",
+    cursor: "pointer"
+  },
+
+  aiMessageRow: {
+    display: "flex",
+    marginBottom: "18px"
+  },
+
+  aiUserRow: {
+    justifyContent: "flex-end"
+  },
+
+  aiAssistantRow: {
+    justifyContent: "flex-start"
+  },
+
+  aiMessageBubble: {
+    maxWidth: "82%",
+    padding: "14px 17px",
+    borderRadius: "12px",
+    lineHeight: "1.6",
+    overflowWrap: "anywhere"
+  },
+
+  aiUserBubble: {
+    background: "#2563eb",
+    color: "#ffffff",
+    borderBottomRightRadius: "3px"
+  },
+
+  aiAssistantBubble: {
+    background: "#ffffff",
+    color: "#1e293b",
+    border: "1px solid #e2e8f0",
+    borderBottomLeftRadius: "3px"
+  },
+
+  aiErrorBubble: {
+    border: "1px solid #fecaca",
+    color: "#b91c1c"
+  },
+
+  aiMessageLabel: {
+    display: "block",
+    fontSize: "12px",
+    marginBottom: "7px",
+    opacity: 0.8
+  },
+
+  aiMessageText: {
+    margin: 0,
+    whiteSpace: "pre-wrap",
+    overflowWrap: "anywhere"
+  },
+
+  aiInputForm: {
+    display: "flex",
+    alignItems: "stretch",
+    gap: "12px",
+    padding: "18px 20px 10px"
+  },
+
+  aiQuestionInput: {
+    flex: 1,
+    minWidth: 0,
+    resize: "vertical",
+    padding: "13px",
+    border: "1px solid #cbd5e1",
+    borderRadius: "9px",
+    fontFamily: "Arial, sans-serif",
+    fontSize: "14px"
+  },
+
+  aiSendButton: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "stretch",
+    gap: "8px",
+    padding: "0 20px",
+    border: "none",
+    borderRadius: "9px",
+    background: "#2563eb",
+    color: "#ffffff",
+    cursor: "pointer",
+    whiteSpace: "nowrap"
+  },
+
+  aiDisclaimer: {
+    display: "block",
+    color: "#94a3b8",
+    padding: "0 20px 16px",
+    fontSize: "11px"
+  },
+
   successMessage: {
     color: "#15803d",
     marginBottom: "20px"
@@ -1690,5 +2824,5 @@ const styles = {
     marginBottom: "20px"
   }
 };
-
+  
 export default StudentDashboard;
