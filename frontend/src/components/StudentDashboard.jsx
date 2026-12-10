@@ -72,6 +72,11 @@ function StudentDashboard({ user, onLogout }) {
   const [progress, setProgress] = useState(null);
   const [progressLoading, setProgressLoading] = useState(false);
 
+    // AI Study Recommendations
+  const [studyRecommendations, setStudyRecommendations] = useState(null);
+  const [recommendationsLoading, setRecommendationsLoading] = useState(false);
+  const [recommendationsError, setRecommendationsError] = useState("");
+
   // Flashcards
   const [flashcards, setFlashcards] = useState([]);
   const [flashcardsLoading, setFlashcardsLoading] = useState(false);
@@ -130,6 +135,10 @@ function StudentDashboard({ user, onLogout }) {
 
     if (activePage === "My Progress") {
       fetchStudentProgress();
+    }
+
+    if (activePage === "Dashboard") {
+      fetchStudyRecommendations();
     }
 
     if (activePage === "Flashcards") {
@@ -549,6 +558,30 @@ function StudentDashboard({ user, onLogout }) {
     setError("");
   };
 
+    // ---------------- AI STUDY RECOMMENDATIONS ----------------
+
+  const fetchStudyRecommendations = async () => {
+    try {
+      setRecommendationsLoading(true);
+      setRecommendationsError("");
+
+      const response = await axios.get(
+        `${API_URL}/api/ai/study-recommendations`,
+        authConfig
+      );
+
+      setStudyRecommendations(response.data);
+    } catch (err) {
+      setRecommendationsError(
+        err.response?.data?.message ||
+        err.response?.data?.msg ||
+        "Unable to load AI study recommendations."
+      );
+    } finally {
+      setRecommendationsLoading(false);
+    }
+  };
+
   // ---------------- STUDENT PROGRESS ----------------
 
   const fetchStudentProgress = async () => {
@@ -687,6 +720,151 @@ function StudentDashboard({ user, onLogout }) {
                 Manage your study materials, personal notes,
                 quizzes, flashcards, and learning progress from one place.
               </p>
+            </div>
+
+                        {/* AI Study Recommendations */}
+
+            <div style={styles.recommendationSection}>
+              <div style={styles.recommendationHeader}>
+                <div>
+                  <h3>
+                    <Sparkles
+                      size={22}
+                      color="#7c3aed"
+                      style={{ verticalAlign: "middle" }}
+                    />{" "}
+                    AI Study Recommendations
+                  </h3>
+                  <p>
+                    Personalized suggestions based on your quiz performance.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  style={styles.primaryButton}
+                  onClick={fetchStudyRecommendations}
+                  disabled={recommendationsLoading}
+                >
+                  {recommendationsLoading ? "Analyzing..." : "Refresh"}
+                </button>
+              </div>
+
+              {recommendationsLoading ? (
+                <p>AI is analyzing your quiz performance. Please wait...</p>
+              ) : recommendationsError ? (
+                <p style={styles.errorMessage}>
+                  {recommendationsError}
+                </p>
+              ) : studyRecommendations ? (
+                <>
+                  <div style={styles.recommendationStats}>
+                    <div style={styles.recommendationStatCard}>
+                      <Target size={25} color="#2563eb" />
+                      <h3>Average Score</h3>
+                      <h2>
+                        {studyRecommendations.average_score ?? 0}%
+                      </h2>
+                    </div>
+
+                    <div style={styles.recommendationStatCard}>
+                      <ClipboardList size={25} color="#16a34a" />
+                      <h3>Quizzes Analysed</h3>
+                      <h2>
+                        {studyRecommendations.total_quizzes_analysed ?? 0}
+                      </h2>
+                    </div>
+                  </div>
+
+                  {studyRecommendations.total_quizzes_analysed === 0 ? (
+                    <p>
+                      You have not attempted any quizzes yet. Complete a quiz
+                      to receive personalized study recommendations.
+                    </p>
+                  ) : (
+                    <>
+                      <div style={styles.recommendationGroup}>
+                        <h3> Your Strengths</h3>
+
+                        {studyRecommendations.strengths?.length > 0 ? (
+                          studyRecommendations.strengths.map((item, index) => (
+                            <div
+                              key={index}
+                              style={styles.recommendationItem}
+                            >
+                              <span>
+                                {typeof item === "string"
+                                  ? item
+                                  : item.title || item.description || JSON.stringify(item)}
+                              </span>
+                            </div>
+                          ))
+                        ) : (
+                          <p>No strengths identified yet.</p>
+                        )}
+                      </div>
+
+                      <div style={styles.recommendationGroup}>
+                        <h3>Areas to Improve</h3>
+
+                        {studyRecommendations.areas_to_improve?.length > 0 ? (
+                          studyRecommendations.areas_to_improve.map(
+                            (item, index) => (
+                              <div
+                                key={index}
+                                style={styles.recommendationItem}
+                              >
+                                {typeof item === "string"
+                                  ? item
+                                  : item.title || item.description || JSON.stringify(item)}
+                              </div>
+                            )
+                          )
+                        ) : (
+                          <p>
+                            Great work! No specific weak areas were identified.
+                          </p>
+                        )}
+                      </div>
+
+                      <div style={styles.recommendationGroup}>
+                        <h3>Recommended Actions</h3>
+
+                        {studyRecommendations.recommendations?.length > 0 ? (
+                          studyRecommendations.recommendations.map(
+                            (item, index) => (
+                              <div
+                                key={index}
+                                style={styles.recommendationCard}
+                              >
+                                <h4>
+                                  {item.title || `Recommendation ${index + 1}`}
+                                </h4>
+
+                                {item.reason && (
+                                  <p>
+                                    <strong>Reason:</strong> {item.reason}
+                                  </p>
+                                )}
+
+                                {item.action && (
+                                  <p>
+                                    <strong>Action:</strong> {item.action}
+                                  </p>
+                                )}
+                              </div>
+                            )
+                          )
+                        ) : (
+                          <p>No recommendations available right now.</p>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </>
+              ) : (
+                <p>Click Refresh to generate your study recommendations.</p>
+              )}
             </div>
           </>
         );
@@ -2812,6 +2990,61 @@ const styles = {
     color: "#94a3b8",
     padding: "0 20px 16px",
     fontSize: "11px"
+  },
+
+    // AI Study Recommendations styles
+
+  recommendationSection: {
+    background: "#ffffff",
+    padding: "25px",
+    borderRadius: "12px",
+    marginTop: "25px",
+    border: "1px solid #e2e8f0"
+  },
+
+  recommendationHeader: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: "15px",
+    flexWrap: "wrap",
+    marginBottom: "20px"
+  },
+
+  recommendationStats: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+    gap: "15px",
+    marginBottom: "25px"
+  },
+
+  recommendationStatCard: {
+    background: "#f8fafc",
+    padding: "20px",
+    borderRadius: "10px"
+  },
+
+  recommendationGroup: {
+    marginTop: "25px",
+    paddingTop: "15px",
+    borderTop: "1px solid #e2e8f0"
+  },
+
+  recommendationItem: {
+    background: "#f8fafc",
+    padding: "12px",
+    borderRadius: "8px",
+    margin: "10px 0",
+    lineHeight: "1.6"
+  },
+
+  recommendationCard: {
+    background: "#f5f3ff",
+    border: "1px solid #ddd6fe",
+    padding: "18px",
+    borderRadius: "10px",
+    marginTop: "12px",
+    lineHeight: "1.6"
   },
 
   successMessage: {

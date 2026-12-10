@@ -1,6 +1,7 @@
 
 import StudentDashboard from "./components/StudentDashboard";
 import AIQuizGenerator from "./components/AIQuizGenerator";
+import AIFlashcardGenerator from "./components/AIFlashcardGenerator";
 import { useEffect, useState } from "react";
 import axios from "axios";
 
@@ -776,7 +777,9 @@ function TeacherDashboard({ user, onLogout }) {
         <p style={styles.sectionDescription}>
           Create and manage revision flashcards for your students.
         </p>
-
+        <AIFlashcardGenerator
+        onFlashcardsSaved={fetchFlashcards}
+        />
         <form
           id="flashcard-form"
           onSubmit={
