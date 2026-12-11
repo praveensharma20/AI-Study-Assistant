@@ -1,5 +1,142 @@
 
-/* AI Study Assistant application styles */
+/* Global Theme System */
 
-/* Remove default Vite starter styles.
-   Main page styling is currently handled in App.jsx. */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --app-bg: #f1f5f9;
+  --surface: #ffffff;
+  --surface-secondary: #f8fafc;
+  --text-primary: #1e293b;
+  --text-secondary: #64748b;
+  --border-color: #e2e8f0;
+  --input-bg: #ffffff;
+  --shadow-color: rgba(0, 0, 0, 0.08);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --app-bg: #0f172a;
+  --surface: #1e293b;
+  --surface-secondary: #334155;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --border-color: #475569;
+  --input-bg: #334155;
+  --shadow-color: rgba(0, 0, 0, 0.3);
+}
+
+body {
+  background: var(--app-bg) !important;
+  color: var(--text-primary);
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+.theme-toggle {
+  position: fixed;
+  top: 18px;
+  right: 20px;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 15px;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: 0 3px 12px var(--shadow-color);
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  opacity: 0.85;
+}
+
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] select {
+  background: var(--input-bg) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-color) !important;
+}
+
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder {
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] table {
+  color: var(--text-primary);
+}
+
+:root[data-theme="dark"] th,
+:root[data-theme="dark"] td {
+  border-color: var(--border-color) !important;
+}
+
+:root[data-theme="dark"] h2,
+:root[data-theme="dark"] h3,
+:root[data-theme="dark"] h4,
+:root[data-theme="dark"] label,
+:root[data-theme="dark"] strong {
+  color: var(--text-primary);
+}
+
+:root[data-theme="dark"] p,
+:root[data-theme="dark"] small {
+  color: var(--text-secondary);
+}
+
+/* Teacher Dashboard theme support */
+
+.teacher-dashboard {
+  background: var(--app-bg) !important;
+  color: var(--text-primary);
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+:root[data-theme="dark"] .teacher-dashboard > div:not(:first-child) {
+  background-color: var(--surface) !important;
+  color: var(--text-primary);
+  border-color: var(--border-color) !important;
+}
+
+:root[data-theme="dark"] .teacher-dashboard h1,
+:root[data-theme="dark"] .teacher-dashboard h2,
+:root[data-theme="dark"] .teacher-dashboard h3,
+:root[data-theme="dark"] .teacher-dashboard h4,
+:root[data-theme="dark"] .teacher-dashboard p,
+:root[data-theme="dark"] .teacher-dashboard label,
+:root[data-theme="dark"] .teacher-dashboard strong,
+:root[data-theme="dark"] .teacher-dashboard small,
+:root[data-theme="dark"] .teacher-dashboard td,
+:root[data-theme="dark"] .teacher-dashboard th {
+  color: var(--text-primary) !important;
+}
+
+:root[data-theme="dark"] .teacher-dashboard input,
+:root[data-theme="dark"] .teacher-dashboard textarea,
+:root[data-theme="dark"] .teacher-dashboard select {
+  background: var(--input-bg) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-color) !important;
+}
+
+:root[data-theme="dark"] .teacher-dashboard input::placeholder,
+:root[data-theme="dark"] .teacher-dashboard textarea::placeholder {
+  color: var(--text-secondary) !important;
+}
+
+:root[data-theme="dark"] .teacher-dashboard table th {
+  background: var(--surface-secondary) !important;
+}
+
+:root[data-theme="dark"] .teacher-dashboard table td {
+  border-color: var(--border-color) !important;
+}
+
+:root[data-theme="dark"] .teacher-dashboard button:not(.theme-toggle) {
+  transition: opacity 0.2s ease;
+}

@@ -1,4 +1,4 @@
-
+import ThemeToggle from "./components/ThemeToggle";
 import StudentDashboard from "./components/StudentDashboard";
 import AIQuizGenerator from "./components/AIQuizGenerator";
 import AIFlashcardGenerator from "./components/AIFlashcardGenerator";
@@ -481,7 +481,7 @@ function TeacherDashboard({ user, onLogout }) {
   // -------------------- TEACHER DASHBOARD UI --------------------
 
   return (
-    <div style={styles.teacherContainer}>
+    <div className="teacher-dashboard" style={styles.teacherContainer}>
       <div style={styles.teacherHeader}>
         <div>
           <h1 style={styles.teacherTitle}>Teacher Dashboard</h1>
@@ -1228,7 +1228,7 @@ function AdminDashboard({ user, onLogout }) {
   ];
 
   return (
-    <div style={styles.teacherContainer}>
+    <div className="teacher-dashboard" style={styles.teacherContainer}>
       <div style={styles.teacherHeader}>
         <div>
           <h1 style={styles.adminTitle}>Admin Dashboard</h1>
@@ -1654,28 +1654,37 @@ function App() {
   if (loggedInUser) {
     if (loggedInUser.role === "student") {
       return (
-        <StudentDashboard
-          user={loggedInUser}
-          onLogout={handleLogout}
-        />
+        <>
+          <ThemeToggle />
+          <StudentDashboard
+            user={loggedInUser}
+            onLogout={handleLogout}
+          />
+        </>
       );
     }
 
     if (loggedInUser.role === "teacher") {
       return (
-        <TeacherDashboard
-          user={loggedInUser}
-          onLogout={handleLogout}
-        />
+        <>
+          <ThemeToggle />
+          <TeacherDashboard
+            user={loggedInUser}
+            onLogout={handleLogout}
+          />
+        </>
       );
     }
 
     if (loggedInUser.role === "admin") {
       return (
-        <AdminDashboard
-          user={loggedInUser}
-          onLogout={handleLogout}
-        />
+        <>
+          <ThemeToggle />
+          <AdminDashboard
+            user={loggedInUser}
+            onLogout={handleLogout}
+          />
+        </>
       );
     }
   }
@@ -2144,11 +2153,14 @@ const styles = {
   },
 
   questionCard: {
-    border: "1px solid #cbd5e1",
-    borderRadius: "9px",
-    padding: "18px",
-    marginTop: "20px",
-    background: "#f8fafc",
+      border: "1px solid var(--border-color)",
+      borderRadius: "9px",
+      padding: "18px",
+      marginTop: "20px",
+      background: "var(--surface-secondary)",
+      color: "var(--text-primary)",
+
+
   },
 
   questionHeader: {
@@ -2258,15 +2270,16 @@ const styles = {
   },
 
   flashcardItem: {
-    border: "1px solid #e2e8f0",
-    borderRadius: "10px",
-    padding: "18px",
-    background: "#f8fafc",
-    display: "flex",
-    flexDirection: "column",
-    justifyContent: "space-between",
-    gap: "15px",
-    minWidth: 0,
+  border: "1px solid var(--border-color)",
+  borderRadius: "10px",
+  padding: "18px",
+  background: "var(--surface-secondary)",
+  color: "var(--text-primary)",
+  display: "flex",
+  flexDirection: "column",
+  justifyContent: "space-between",
+  gap: "15px",
+  minWidth: 0,
   },
 
   flashcardContent: {
@@ -2277,29 +2290,29 @@ const styles = {
   },
 
   flashcardSubject: {
-    display: "inline-block",
-    width: "fit-content",
-    background: "#dbeafe",
-    color: "#1d4ed8",
-    padding: "6px 10px",
-    borderRadius: "20px",
-    fontSize: "12px",
-    fontWeight: "600",
+  display: "inline-block",
+  width: "fit-content",
+  background: "var(--surface-secondary)",
+  color: "#3b82f6",
+  padding: "6px 10px",
+  borderRadius: "20px",
+  fontSize: "12px",
+  fontWeight: "600",
   },
 
   flashcardQuestion: {
-    color: "#1e293b",
-    fontSize: "16px",
-    margin: 0,
-    lineHeight: "1.5",
+  color: "var(--text-primary)",
+  fontSize: "16px",
+  margin: 0,
+  lineHeight: "1.5",
   },
 
   flashcardAnswer: {
-    color: "#475569",
-    fontSize: "14px",
-    lineHeight: "1.6",
-    margin: 0,
-    whiteSpace: "pre-wrap",
+  color: "var(--text-secondary)",
+  fontSize: "14px",
+  lineHeight: "1.6",
+  margin: 0,
+  whiteSpace: "pre-wrap",
   },
 
   flashcardActions: {
@@ -2394,10 +2407,11 @@ const styles = {
 
   adminStatCard: {
     position: "relative",
-    background: "#ffffff",
+    background: "var(--surface)",
+    color: "var(--text-primary)",
     padding: "22px",
     borderRadius: "12px",
-    boxShadow: "0 4px 15px rgba(0,0,0,0.05)",
+    boxShadow: "0 4px 15px var(--shadow-color)",
     overflow: "hidden",
   },
 
@@ -2410,13 +2424,13 @@ const styles = {
   },
 
   adminStatLabel: {
-    color: "#64748b",
+    color: "var(--text-secondary)",
     fontSize: "14px",
     margin: "0 0 12px",
   },
 
   adminStatValue: {
-    color: "#1e293b",
+    color: "var(--text-primary)",
     fontSize: "32px",
     margin: 0,
   },

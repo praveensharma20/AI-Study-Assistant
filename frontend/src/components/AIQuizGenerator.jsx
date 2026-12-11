@@ -162,7 +162,61 @@ function AIQuizGenerator({ onQuizCreated }) {
   };
 
   return (
-    <div style={styles.container}>
+    <div className="ai-quiz-generator" style={styles.container}>
+      <style>{`
+        .ai-quiz-generator {
+          transition: background 0.25s ease, color 0.25s ease;
+        }
+
+        :root[data-theme="dark"] .ai-quiz-generator {
+          background: var(--surface) !important;
+          color: var(--text-primary) !important;
+          border: 1px solid var(--border-color);
+        }
+
+        :root[data-theme="dark"] .ai-quiz-generator h2,
+        :root[data-theme="dark"] .ai-quiz-generator h3,
+        :root[data-theme="dark"] .ai-quiz-generator h4,
+        :root[data-theme="dark"] .ai-quiz-generator label {
+          color: var(--text-primary) !important;
+        }
+
+        :root[data-theme="dark"] .ai-quiz-generator p {
+          color: var(--text-secondary);
+        }
+
+        :root[data-theme="dark"] .ai-quiz-generator .ai-quiz-preview {
+          border-color: var(--border-color) !important;
+        }
+
+        :root[data-theme="dark"] .ai-quiz-generator .ai-question-card {
+          background: var(--surface-secondary) !important;
+          border-color: var(--border-color) !important;
+        }
+
+        :root[data-theme="dark"] .ai-quiz-generator input:not([type="radio"]),
+        :root[data-theme="dark"] .ai-quiz-generator textarea,
+        :root[data-theme="dark"] .ai-quiz-generator select {
+          background: var(--input-bg) !important;
+          color: var(--text-primary) !important;
+          border-color: var(--border-color) !important;
+        }
+
+        :root[data-theme="dark"] .ai-quiz-generator input::placeholder,
+        :root[data-theme="dark"] .ai-quiz-generator textarea::placeholder {
+          color: var(--text-secondary) !important;
+        }
+
+        :root[data-theme="dark"] .ai-quiz-generator option {
+          background: var(--surface);
+          color: var(--text-primary);
+        }
+
+        :root[data-theme="dark"] .ai-quiz-generator .ai-quiz-hint {
+          color: var(--text-secondary) !important;
+        }
+      `}</style>
+
       <h2 style={styles.heading}>AI Quiz Generator</h2>
 
       <p style={styles.description}>
@@ -219,7 +273,7 @@ function AIQuizGenerator({ onQuizCreated }) {
       {error && <p style={styles.error}>{error}</p>}
 
       {quiz && (
-        <div style={styles.preview}>
+        <div className="ai-quiz-preview" style={styles.preview}>
           <h3>Review Generated Quiz</h3>
 
           <label style={styles.label}>Quiz Title</label>
@@ -243,7 +297,11 @@ function AIQuizGenerator({ onQuizCreated }) {
           />
 
           {quiz.questions.map((question, index) => (
-            <div key={index} style={styles.questionCard}>
+            <div
+              key={index}
+              className="ai-question-card"
+              style={styles.questionCard}
+            >
               <h4>Question {index + 1}</h4>
 
               <textarea
@@ -279,7 +337,7 @@ function AIQuizGenerator({ onQuizCreated }) {
                 </div>
               ))}
 
-              <p style={styles.hint}>
+              <p className="ai-quiz-hint" style={styles.hint}>
                 Select the radio button beside the correct answer.
               </p>
             </div>

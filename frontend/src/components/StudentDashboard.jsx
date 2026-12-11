@@ -1125,7 +1125,7 @@ function StudentDashboard({ user, onLogout }) {
                             borderLeft: "4px solid #7c3aed",
                             paddingLeft: "15px",
                             margin: "14px 0",
-                            color: "#475569"
+                            color: "var(--text-secondary)"
                           }}
                           {...props}
                         />
@@ -1150,9 +1150,9 @@ function StudentDashboard({ user, onLogout }) {
                       th: ({ node, ...props }) => (
                         <th
                           style={{
-                            border: "1px solid #cbd5e1",
+                            border: "1px solid var(--border-color)",
                             padding: "10px",
-                            background: "#f1f5f9",
+                            background: "var(--app-bg)",
                             textAlign: "left"
                           }}
                           {...props}
@@ -1161,7 +1161,7 @@ function StudentDashboard({ user, onLogout }) {
                       td: ({ node, ...props }) => (
                         <td
                           style={{
-                            border: "1px solid #cbd5e1",
+                            border: "1px solid var(--border-color)",
                             padding: "10px",
                             textAlign: "left"
                           }}
@@ -1198,7 +1198,7 @@ function StudentDashboard({ user, onLogout }) {
                                   }
                                 : {
                                     background: "#e2e8f0",
-                                    color: "#334155",
+                                    color: "var(--text-primary)",
                                     padding: "2px 5px",
                                     borderRadius: "4px",
                                     fontSize: "0.92em",
@@ -1215,7 +1215,7 @@ function StudentDashboard({ user, onLogout }) {
                         <hr
                           style={{
                             border: "none",
-                            borderTop: "1px solid #e2e8f0",
+                            borderTop: "1px solid var(--border-color)",
                             margin: "18px 0"
                           }}
                           {...props}
@@ -1484,7 +1484,7 @@ function StudentDashboard({ user, onLogout }) {
                                       borderLeft: "4px solid #7c3aed",
                                       paddingLeft: "14px",
                                       margin: "12px 0",
-                                      color: "#475569"
+                                      color: "var(--text-secondary)"
                                     }}
                                     {...props}
                                   />
@@ -1509,9 +1509,9 @@ function StudentDashboard({ user, onLogout }) {
                                 th: ({ node, ...props }) => (
                                   <th
                                     style={{
-                                      border: "1px solid #cbd5e1",
+                                      border: "1px solid var(--border-color)",
                                       padding: "10px",
-                                      background: "#f1f5f9",
+                                      background: "var(--app-bg)",
                                       textAlign: "left"
                                     }}
                                     {...props}
@@ -1520,7 +1520,7 @@ function StudentDashboard({ user, onLogout }) {
                                 td: ({ node, ...props }) => (
                                   <td
                                     style={{
-                                      border: "1px solid #cbd5e1",
+                                      border: "1px solid var(--border-color)",
                                       padding: "10px",
                                       textAlign: "left"
                                     }}
@@ -1557,7 +1557,7 @@ function StudentDashboard({ user, onLogout }) {
                                             }
                                           : {
                                               background: "#e2e8f0",
-                                              color: "#334155",
+                                              color: "var(--text-primary)",
                                               padding: "2px 5px",
                                               borderRadius: "4px",
                                               fontSize: "0.92em",
@@ -1574,7 +1574,7 @@ function StudentDashboard({ user, onLogout }) {
                                   <hr
                                     style={{
                                       border: "none",
-                                      borderTop: "1px solid #e2e8f0",
+                                      borderTop: "1px solid var(--border-color)",
                                       margin: "16px 0"
                                     }}
                                     {...props}
@@ -2249,18 +2249,18 @@ const styles = {
   container: {
     display: "flex",
     minHeight: "100vh",
-    background: "#f1f5f9",
+    background: "var(--app-bg)",
     fontFamily: "Arial, sans-serif",
-    color: "#1e293b"
+    color: "var(--text-primary)"
   },
 
   sidebar: {
     width: "250px",
-    background: "#ffffff",
+    background: "var(--surface)",
     padding: "25px 15px",
     display: "flex",
     flexDirection: "column",
-    borderRight: "1px solid #e2e8f0",
+    borderRight: "1px solid var(--border-color)",
     flexShrink: 0
   },
 
@@ -2287,7 +2287,7 @@ const styles = {
     border: "none",
     borderRadius: "8px",
     background: "transparent",
-    color: "#64748b",
+    color: "var(--text-secondary)",
     fontSize: "14px",
     textAlign: "left",
     cursor: "pointer"
@@ -2320,8 +2320,8 @@ const styles = {
 
   header: {
     minHeight: "75px",
-    background: "#ffffff",
-    borderBottom: "1px solid #e2e8f0",
+    background: "var(--surface)",
+    borderBottom: "1px solid var(--border-color)",
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
@@ -2329,7 +2329,7 @@ const styles = {
   },
 
   userName: {
-    color: "#64748b",
+    color: "var(--text-secondary)",
     fontSize: "14px"
   },
 
@@ -2345,21 +2345,21 @@ const styles = {
   },
 
   statCard: {
-    background: "#ffffff",
+    background: "var(--surface)",
     padding: "25px",
     borderRadius: "12px",
     boxShadow: "0 2px 8px rgba(0,0,0,0.04)"
   },
 
   welcomeCard: {
-    background: "#ffffff",
+    background: "var(--surface)",
     padding: "25px",
     borderRadius: "12px",
     marginTop: "25px"
   },
 
   formCard: {
-    background: "#ffffff",
+    background: "var(--surface)",
     padding: "30px",
     borderRadius: "12px",
     marginTop: "25px",
@@ -2372,7 +2372,7 @@ const styles = {
     boxSizing: "border-box",
     padding: "13px",
     margin: "15px 0",
-    border: "1px solid #cbd5e1",
+    border: "1px solid var(--border-color)",
     borderRadius: "8px",
     fontSize: "15px"
   },
@@ -2383,7 +2383,7 @@ const styles = {
     boxSizing: "border-box",
     padding: "13px",
     margin: "15px 0",
-    border: "1px solid #cbd5e1",
+    border: "1px solid var(--border-color)",
     borderRadius: "8px",
     fontSize: "15px",
     fontFamily: "Arial, sans-serif",
@@ -2409,8 +2409,8 @@ const styles = {
     alignItems: "center",
     gap: "8px",
     padding: "13px 18px",
-    background: "#e2e8f0",
-    color: "#334155",
+    background: "var(--surface-secondary)",
+    color: "var(--text-primary)",
     border: "none",
     borderRadius: "8px",
     cursor: "pointer"
@@ -2422,7 +2422,7 @@ const styles = {
   },
 
   itemCard: {
-    background: "#ffffff",
+    background: "var(--surface)",
     padding: "20px 25px",
     borderRadius: "12px",
     marginBottom: "15px",
@@ -2440,7 +2440,7 @@ const styles = {
   },
 
   noteCard: {
-    background: "#ffffff",
+    background: "var(--surface)",
     padding: "22px",
     borderRadius: "12px",
     marginBottom: "15px",
@@ -2500,7 +2500,7 @@ const styles = {
   },
 
   profileCard: {
-    background: "#ffffff",
+    background: "var(--surface)",
     padding: "25px",
     borderRadius: "12px",
     marginTop: "20px"
@@ -2509,7 +2509,7 @@ const styles = {
   // Quiz styles
 
   quizCard: {
-    background: "#ffffff",
+    background: "var(--surface)",
     padding: "22px",
     borderRadius: "12px",
     marginBottom: "15px",
@@ -2529,7 +2529,7 @@ const styles = {
   },
 
   questionCard: {
-    background: "#ffffff",
+    background: "var(--surface)",
     padding: "25px",
     borderRadius: "12px",
     marginBottom: "20px"
@@ -2541,7 +2541,7 @@ const styles = {
     gap: "12px",
     padding: "13px",
     marginTop: "10px",
-    border: "1px solid #e2e8f0",
+    border: "1px solid var(--border-color)",
     borderRadius: "8px",
     cursor: "pointer"
   },
@@ -2557,15 +2557,15 @@ const styles = {
     gap: "8px",
     padding: "10px 15px",
     marginBottom: "20px",
-    background: "#e2e8f0",
-    color: "#334155",
+    background: "var(--surface-secondary)",
+    color: "var(--text-primary)",
     border: "none",
     borderRadius: "8px",
     cursor: "pointer"
   },
 
   resultCard: {
-    background: "#ffffff",
+    background: "var(--surface)",
     padding: "30px",
     borderRadius: "12px",
     marginTop: "25px"
@@ -2577,14 +2577,14 @@ const styles = {
   },
 
   reviewCard: {
-    background: "#f8fafc",
+    background: "var(--surface-secondary)",
     padding: "18px",
     borderRadius: "8px",
     marginBottom: "15px"
   },
 
   attemptCard: {
-    background: "#ffffff",
+    background: "var(--surface)",
     padding: "20px",
     borderRadius: "12px",
     marginBottom: "15px",
@@ -2603,14 +2603,14 @@ const styles = {
   // Student Progress styles
 
   progressCard: {
-    background: "#ffffff",
+    background: "var(--surface)",
     padding: "25px",
     borderRadius: "12px",
     boxShadow: "0 2px 8px rgba(0,0,0,0.04)"
   },
 
   progressSection: {
-    background: "#ffffff",
+    background: "var(--surface)",
     padding: "25px",
     borderRadius: "12px",
     marginTop: "30px",
@@ -2629,7 +2629,7 @@ const styles = {
     justifyContent: "space-between",
     gap: "15px",
     padding: "18px 0",
-    borderBottom: "1px solid #e2e8f0"
+    borderBottom: "1px solid var(--border-color)"
   },
 
   historyItem: {
@@ -2677,13 +2677,13 @@ const styles = {
 
   flashcardCounter: {
     textAlign: "center",
-    color: "#64748b",
+    color: "var(--text-secondary)",
     margin: "25px 0 15px"
   },
 
   flashcardStudyCard: {
-    background: "#f8fafc",
-    border: "1px solid #e2e8f0",
+    background: "var(--surface-secondary)",
+    border: "1px solid var(--border-color)",
     borderRadius: "14px",
     padding: "30px",
     textAlign: "center",
@@ -2717,7 +2717,7 @@ const styles = {
   },
 
   answerHint: {
-    color: "#64748b",
+    color: "var(--text-secondary)",
     margin: "25px 0"
   },
 
@@ -2731,8 +2731,8 @@ const styles = {
   // AI PDF Summarizer styles
 
   summaryCard: {
-    background: "#ffffff",
-    border: "1px solid #e2e8f0",
+    background: "var(--surface)",
+    border: "1px solid var(--border-color)",
     borderRadius: "14px",
     padding: "28px",
     marginTop: "25px",
@@ -2750,11 +2750,11 @@ const styles = {
     display: "block",
     fontWeight: "bold",
     marginBottom: "10px",
-    color: "#334155"
+    color: "var(--text-primary)"
   },
 
   summaryHint: {
-    color: "#64748b",
+    color: "var(--text-secondary)",
     fontSize: "14px",
     margin: "10px 0 18px"
   },
@@ -2769,7 +2769,7 @@ const styles = {
 
   summaryLoading: {
     background: "#f5f3ff",
-    border: "1px solid #ddd6fe",
+    border: "1px solid var(--border-color)",
     borderRadius: "10px",
     padding: "22px",
     marginTop: "25px",
@@ -2778,8 +2778,8 @@ const styles = {
   },
 
   summaryResultCard: {
-    background: "#ffffff",
-    border: "1px solid #e2e8f0",
+    background: "var(--surface)",
+    border: "1px solid var(--border-color)",
     borderRadius: "14px",
     marginTop: "25px",
     overflow: "hidden"
@@ -2791,8 +2791,8 @@ const styles = {
     justifyContent: "space-between",
     gap: "15px",
     padding: "20px 25px",
-    borderBottom: "1px solid #e2e8f0",
-    background: "#fafaff"
+    borderBottom: "1px solid var(--border-color)",
+    background: "var(--surface-secondary)"
   },
 
   summaryFileInfo: {
@@ -2800,7 +2800,7 @@ const styles = {
     alignItems: "center",
     flexWrap: "wrap",
     gap: "8px",
-    color: "#64748b",
+    color: "var(--text-secondary)",
     fontSize: "13px",
     marginTop: "8px"
   },
@@ -2821,8 +2821,8 @@ const styles = {
   },
 
   aiChatCard: {
-    background: "#ffffff",
-    border: "1px solid #e2e8f0",
+    background: "var(--surface)",
+    border: "1px solid var(--border-color)",
     borderRadius: "14px",
     marginTop: "24px",
     overflow: "hidden"
@@ -2834,7 +2834,7 @@ const styles = {
     justifyContent: "space-between",
     gap: "15px",
     padding: "18px 22px",
-    borderBottom: "1px solid #e2e8f0"
+    borderBottom: "1px solid var(--border-color)"
   },
 
   aiAssistantTitle: {
@@ -2856,17 +2856,17 @@ const styles = {
 
   aiOnlineText: {
     display: "block",
-    color: "#64748b",
+    color: "var(--text-secondary)",
     fontSize: "12px",
     marginTop: "4px"
   },
 
   clearChatButton: {
     padding: "9px 13px",
-    border: "1px solid #cbd5e1",
+    border: "1px solid var(--border-color)",
     borderRadius: "7px",
-    background: "#ffffff",
-    color: "#475569",
+    background: "var(--surface)",
+    color: "var(--text-secondary)",
     cursor: "pointer"
   },
 
@@ -2875,7 +2875,7 @@ const styles = {
     maxHeight: "520px",
     overflowY: "auto",
     padding: "24px",
-    background: "#f8fafc"
+    background: "var(--surface-secondary)"
   },
 
   aiWelcome: {
@@ -2885,7 +2885,7 @@ const styles = {
     alignItems: "center",
     justifyContent: "center",
     textAlign: "center",
-    color: "#475569"
+    color: "var(--text-secondary)"
   },
 
   aiSuggestions: {
@@ -2898,9 +2898,9 @@ const styles = {
 
   aiSuggestionButton: {
     padding: "10px 13px",
-    border: "1px solid #ddd6fe",
+    border: "1px solid var(--border-color)",
     borderRadius: "20px",
-    background: "#ffffff",
+    background: "var(--surface)",
     color: "#6d28d9",
     cursor: "pointer"
   },
@@ -2933,9 +2933,9 @@ const styles = {
   },
 
   aiAssistantBubble: {
-    background: "#ffffff",
-    color: "#1e293b",
-    border: "1px solid #e2e8f0",
+    background: "var(--surface)",
+    color: "var(--text-primary)",
+    border: "1px solid var(--border-color)",
     borderBottomLeftRadius: "3px"
   },
 
@@ -2969,7 +2969,7 @@ const styles = {
     minWidth: 0,
     resize: "vertical",
     padding: "13px",
-    border: "1px solid #cbd5e1",
+    border: "1px solid var(--border-color)",
     borderRadius: "9px",
     fontFamily: "Arial, sans-serif",
     fontSize: "14px"
@@ -3000,11 +3000,11 @@ const styles = {
     // AI Study Recommendations styles
 
   recommendationSection: {
-    background: "#ffffff",
+    background: "var(--surface)",
     padding: "25px",
     borderRadius: "12px",
     marginTop: "25px",
-    border: "1px solid #e2e8f0"
+    border: "1px solid var(--border-color)"
   },
 
   recommendationHeader: {
@@ -3024,7 +3024,7 @@ const styles = {
   },
 
   recommendationStatCard: {
-    background: "#f8fafc",
+    background: "var(--surface-secondary)",
     padding: "20px",
     borderRadius: "10px"
   },
@@ -3032,11 +3032,11 @@ const styles = {
   recommendationGroup: {
     marginTop: "25px",
     paddingTop: "15px",
-    borderTop: "1px solid #e2e8f0"
+    borderTop: "1px solid var(--border-color)"
   },
 
   recommendationItem: {
-    background: "#f8fafc",
+    background: "var(--surface-secondary)",
     padding: "12px",
     borderRadius: "8px",
     margin: "10px 0",
@@ -3045,7 +3045,7 @@ const styles = {
 
   recommendationCard: {
     background: "#f5f3ff",
-    border: "1px solid #ddd6fe",
+    border: "1px solid var(--border-color)",
     padding: "18px",
     borderRadius: "10px",
     marginTop: "12px",

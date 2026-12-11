@@ -43,7 +43,9 @@ function AIFlashcardGenerator({ onFlashcardsSaved }) {
       );
 
       setFlashcards(response.data.flashcards || []);
-      setMessage("Flashcards generated successfully. Review them before saving.");
+      setMessage(
+        "Flashcards generated successfully. Review them before saving."
+      );
     } catch (err) {
       setError(
         err.response?.data?.msg ||
@@ -252,54 +254,69 @@ function AIFlashcardGenerator({ onFlashcardsSaved }) {
 
 const styles = {
   container: {
-    background: "#ffffff",
+    background: "var(--surface)",
+    color: "var(--text-primary)",
     padding: "22px",
     borderRadius: "12px",
-    border: "1px solid #e5e7eb",
+    border: "1px solid var(--border-color)",
     marginBottom: "25px",
+    boxShadow: "0 2px 8px var(--shadow-color)",
+    transition: "background 0.25s ease, color 0.25s ease",
   },
+
   heading: {
     margin: "0 0 8px",
-    color: "#1f2937",
+    color: "var(--text-primary)",
     fontSize: "21px",
   },
+
   description: {
-    color: "#6b7280",
+    color: "var(--text-secondary)",
     fontSize: "14px",
     marginBottom: "20px",
   },
+
   field: {
     marginBottom: "16px",
   },
+
   label: {
     display: "block",
     fontWeight: "600",
     marginBottom: "7px",
-    color: "#374151",
+    color: "var(--text-primary)",
     fontSize: "14px",
   },
+
   input: {
     width: "100%",
     padding: "11px",
-    border: "1px solid #d1d5db",
+    border: "1px solid var(--border-color)",
     borderRadius: "7px",
     fontSize: "14px",
     boxSizing: "border-box",
+    background: "var(--input-bg)",
+    color: "var(--text-primary)",
   },
+
   textarea: {
     width: "100%",
     minHeight: "120px",
     padding: "11px",
-    border: "1px solid #d1d5db",
+    border: "1px solid var(--border-color)",
     borderRadius: "7px",
     fontSize: "14px",
     resize: "vertical",
     boxSizing: "border-box",
+    background: "var(--input-bg)",
+    color: "var(--text-primary)",
   },
+
   hint: {
-    color: "#6b7280",
+    color: "var(--text-secondary)",
     fontSize: "12px",
   },
+
   generateButton: {
     background: "#2563eb",
     color: "#ffffff",
@@ -309,38 +326,46 @@ const styles = {
     cursor: "pointer",
     fontWeight: "600",
   },
+
   previewSection: {
     marginTop: "25px",
   },
+
   previewHeading: {
-    color: "#1f2937",
+    color: "var(--text-primary)",
     marginBottom: "15px",
   },
+
   card: {
-    border: "1px solid #e5e7eb",
+    border: "1px solid var(--border-color)",
     borderRadius: "9px",
     padding: "16px",
     marginBottom: "15px",
-    background: "#f9fafb",
+    background: "var(--surface-secondary)",
   },
+
   cardHeader: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: "14px",
-    color: "#374151",
+    color: "var(--text-primary)",
   },
+
   cardTextarea: {
     width: "100%",
     minHeight: "75px",
     padding: "10px",
-    border: "1px solid #d1d5db",
+    border: "1px solid var(--border-color)",
     borderRadius: "6px",
     marginBottom: "13px",
     fontSize: "14px",
     resize: "vertical",
     boxSizing: "border-box",
+    background: "var(--input-bg)",
+    color: "var(--text-primary)",
   },
+
   removeButton: {
     background: "#fee2e2",
     color: "#b91c1c",
@@ -349,6 +374,7 @@ const styles = {
     borderRadius: "6px",
     cursor: "pointer",
   },
+
   saveButton: {
     background: "#16a34a",
     color: "#ffffff",
@@ -358,11 +384,13 @@ const styles = {
     cursor: "pointer",
     fontWeight: "600",
   },
+
   error: {
     color: "#dc2626",
     marginTop: "12px",
     fontSize: "14px",
   },
+
   success: {
     color: "#15803d",
     marginTop: "12px",
