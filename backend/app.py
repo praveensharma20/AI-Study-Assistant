@@ -1,3 +1,4 @@
+from study_planner import register_study_planner
 from pypdf import PdfReader
 from groq import Groq
 import os
@@ -190,6 +191,12 @@ def roles_required(*allowed_roles):
         return wrapper
     return decorator
 
+
+# -------------------- AI STUDY PLANNER --------------------
+
+StudySubject, StudyPlan = register_study_planner(
+    app, db, roles_required
+)
 
 # -------------------- BASIC ROUTES --------------------
 
@@ -1256,6 +1263,15 @@ def admin_delete_user(user_id):
             synchronize_session=False
         )
 
+        # Delete the user's study planner records
+        StudyPlan.query.filter_by(student_id=user_id).delete(
+            synchronize_session=False
+        )
+
+        StudySubject.query.filter_by(student_id=user_id).delete(
+            synchronize_session=False
+        )
+
         # Delete the user's materials, notes and flashcards
         StudyMaterial.query.filter_by(user_id=user_id).delete(
             synchronize_session=False
@@ -1268,7 +1284,7 @@ def admin_delete_user(user_id):
         Flashcard.query.filter_by(user_id=user_id).delete(
             synchronize_session=False
         )
-
+        
         # Delete the user
         db.session.delete(user)
 

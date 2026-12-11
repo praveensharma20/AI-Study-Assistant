@@ -28,8 +28,10 @@ import {
   ChevronRight,
   MessageCircle,
   Send,
-  Sparkles
+  Sparkles,
+  CalendarDays
 } from "lucide-react";
+import StudyPlanner from "./StudyPlanner";
 
 const API_URL = "http://127.0.0.1:5000";
 
@@ -107,6 +109,7 @@ function StudentDashboard({ user, onLogout }) {
     { name: "AI Doubt Solver", icon: MessageCircle },
     { name: "AI PDF Summarizer", icon: FileText },
     { name: "AI Notes Summarizer", icon: NotebookPen },
+    { name: "AI Study Planner", icon: CalendarDays },
     { name: "Quizzes", icon: Brain },
     { name: "Flashcards", icon: Layers },
     { name: "My Progress", icon: TrendingUp },
@@ -2154,6 +2157,8 @@ function StudentDashboard({ user, onLogout }) {
             )}
           </>
         );
+        case "AI Study Planner":
+          return <StudyPlanner />;
 
       case "My Profile":
         return (
